@@ -5,6 +5,38 @@ const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD",
 const percentFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const charts = new Map();
 const colors = ["#176b87", "#d08436", "#4d916b", "#9d638f", "#5476a5", "#bb6255"];
+const DISTANCE_BIN_SIZE = 1;
+const DISTANCE_BIN_COUNT = 16;
+const medianDistanceMarker = {
+  id: "medianDistanceMarker",
+  afterDatasetsDraw(chart, _args, options) {
+    if (!Number.isFinite(options.value)) return;
+    const scale = chart.scales.x;
+    const area = chart.chartArea;
+    const index = Math.floor(options.value / options.binSize);
+    const fraction = options.value / options.binSize - index;
+    const first = scale.getPixelForValue(index);
+    const second = scale.getPixelForValue(index + 1);
+    const x = first + (second - first) * fraction;
+    if (x < area.left || x > area.right) return;
+
+    const context = chart.ctx;
+    context.save();
+    context.beginPath();
+    context.setLineDash([5, 4]);
+    context.strokeStyle = "#a63d35";
+    context.lineWidth = 2;
+    context.moveTo(x, area.top);
+    context.lineTo(x, area.bottom);
+    context.stroke();
+    context.setLineDash([]);
+    context.fillStyle = "#8b302b";
+    context.font = "600 12px system-ui, sans-serif";
+    context.textAlign = x > area.right - 120 ? "right" : "left";
+    context.fillText(options.label, x + (context.textAlign === "left" ? 6 : -6), area.top + 14);
+    context.restore();
+  }
+};
 
 function parseCsv(text) {
   const rows = [];
@@ -97,6 +129,14 @@ function formatPrice(value) {
   return value === null || !Number.isFinite(value) ? "Not available" : usd.format(value);
 }
 
+function formatCompactPrice(value) {
+  if (value === null || !Number.isFinite(value)) return "Not available";
+  const absolute = Math.abs(value);
+  if (absolute >= 1000000) return `$${formatNumber(value / 1000000, 1)}M`;
+  if (absolute >= 1000) return `$${formatNumber(value / 1000, 1)}k`;
+  return formatPrice(value);
+}
+
 function formatNumber(value, digits = 2) {
   if (value === null || !Number.isFinite(value)) return "Not available";
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
@@ -158,11 +198,13 @@ function drawChart(id, type, data, options = {}) {
       plugins: {
         legend: { display: data.datasets.length > 1, position: "bottom" },
         title: { display: true, text: options.title, color: "#1d2a35", font: { size: 14, weight: "600" } },
-        tooltip: { callbacks: options.tooltip || {} }
+        tooltip: { callbacks: options.tooltip || {} },
+        medianDistanceMarker: options.medianMarker || {}
       },
       scales: options.scales || undefined,
       indexAxis: options.indexAxis || "x"
-    }
+    },
+    plugins: options.extraPlugins || []
   };
   if (charts.has(id)) {
     charts.get(id).destroy();
@@ -207,6 +249,10 @@ function renderFixedQuestions(rows, cities, campuses) {
   })).sort((a, b) => b.median - a.median || a.city.localeCompare(b.city));
   const highestPrice = q1[0]?.median ?? null;
   const q1Ties = q1.filter(item => item.median === highestPrice);
+  setAnswer("overview-highest-price", formatCompactPrice(highestPrice));
+  setAnswer("overview-highest-city", q1Ties.length
+    ? q1Ties.map(item => item.city).join("; ")
+    : "No valid sale prices");
   setAnswer("q1-answer", q1Ties.length
     ? `Highest median: ${q1Ties.map(item => `${item.city} (${formatPrice(item.median)})`).join("; ")}.`
     : "No valid sale prices are available.");
@@ -220,7 +266,7 @@ function renderFixedQuestions(rows, cities, campuses) {
   }, {
     title: "Median sale price by city (valid prices)",
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Median sale price (USD)", value => formatPrice(value)) }, y: { ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Median sale price (USD)", value => formatCompactPrice(value)) }, y: { reverse: true, ticks: { autoSkip: false } } },
     tooltip: { label: context => `Median: ${formatPrice(context.raw)}` }
   });
 
@@ -233,6 +279,8 @@ function renderFixedQuestions(rows, cities, campuses) {
     .sort((a, b) => b.gap - a.gap || a.city.localeCompare(b.city));
   const largestGap = q2[0]?.gap ?? null;
   const largestGapCities = q2.filter(item => sameNumber(item.gap, largestGap));
+  setAnswer("overview-largest-gap", largestGap === null ? "Not available" : formatPercent(largestGap * 100));
+  setAnswer("overview-gap-city", largestGapCities.length ? largestGapCities.map(item => item.city).join("; ") : "Q2 · all sale prices");
   setAnswer("q2-answer", largestGapCities.length
     ? `${largestGapCities.map(item => item.city).join("; ")} ${largestGapCities.length === 1 ? "has" : "tie for"} the largest gap: the mean is ${formatPercent(largestGap * 100)} above the median (${formatPrice(largestGapCities[0].mean)} vs. ${formatPrice(largestGapCities[0].median)}). Because this question keeps every recorded price, unusually high values can pull the mean above the midpoint; the median is less affected by those extremes.`
     : "No city has enough non-missing sale prices for this comparison.");
@@ -251,8 +299,8 @@ function renderFixedQuestions(rows, cities, campuses) {
   }, {
     title: "Mean versus median sale price by city (all rows)",
     scales: {
-      x: { ...valueAxis("Median sale price (USD)", value => formatPrice(value)) },
-      y: { ...valueAxis("Mean sale price (USD)", value => formatPrice(value)) }
+      x: { ...valueAxis("Median sale price (USD)", value => formatCompactPrice(value)) },
+      y: { ...valueAxis("Mean sale price (USD)", value => formatCompactPrice(value)) }
     },
     tooltip: {
       title: items => items[0]?.raw?.city || "",
@@ -300,17 +348,19 @@ function renderFixedQuestions(rows, cities, campuses) {
   setTable("q3-table", q3.map(item => ({
     cells: [item.city, item.allRank ?? "Not ranked", item.validRank ?? "Not ranked", item.change === null ? "Not available" : item.change > 0 ? `Down ${item.change}` : item.change < 0 ? `Up ${Math.abs(item.change)}` : "No change", formatPrice(item.allMean), formatPrice(item.validMean)]
   })));
-  drawChart("q3-chart", "line", {
-    labels: q3.map(item => item.city),
+  const q3ChartRows = [...q3].sort((a, b) => (a.allRank ?? Infinity) - (b.allRank ?? Infinity) || a.city.localeCompare(b.city));
+  drawChart("q3-chart", "bar", {
+    labels: q3ChartRows.map(item => item.city),
     datasets: [
-      { label: "All rows", data: q3.map(item => item.allRank), borderColor: chartColor(0), backgroundColor: chartColor(0), tension: 0.15 },
-      { label: "Valid sale prices", data: q3.map(item => item.validRank), borderColor: chartColor(1), backgroundColor: chartColor(1), tension: 0.15 }
+      { label: "All rows", data: q3ChartRows.map(item => item.allRank), backgroundColor: chartColor(0), borderRadius: 3 },
+      { label: "Valid sale prices", data: q3ChartRows.map(item => item.validRank), backgroundColor: chartColor(1), borderRadius: 3 }
     ]
   }, {
-    title: "City ranking by mean sale price (rank 1 is highest)",
+    title: "Mean sale-price rank by city (rank 1 is highest)",
+    indexAxis: "y",
     scales: {
-      x: { title: { display: true, text: "City, state" }, ticks: { maxRotation: 70, minRotation: 45 } },
-      y: { reverse: true, min: 1, title: { display: true, text: "Rank" }, ticks: { stepSize: 1 } }
+      x: { reverse: true, min: 1, max: cities.length, title: { display: true, text: "Mean-price rank (rank 1 is highest)" }, ticks: { stepSize: 1, precision: 0 } },
+      y: { reverse: true, ticks: { autoSkip: false } }
     },
     tooltip: { label: context => `${context.dataset.label}: rank ${context.raw ?? "not available"}` }
   });
@@ -329,18 +379,27 @@ function renderFixedQuestions(rows, cities, campuses) {
   const largestIncrease = increases.length ? Math.max(...increases.map(item => item.change)) : null;
   const increaseTies = largestIncrease === null ? [] : increases.filter(item => sameNumber(item.change, largestIncrease));
   const decreases = q4.filter(item => item.change !== null && item.change < 0);
+  setAnswer("overview-increase", largestIncrease === null ? "Not available" : formatPercent(largestIncrease));
+  setAnswer("overview-increase-campus", increaseTies.length
+    ? increaseTies.map(item => item.campus).join("; ")
+    : "Q4 · 2024 to 2025");
   setAnswer("q4-answer", `Largest increase: ${increaseTies.length ? increaseTies.map(item => `${item.campus} (${formatPercent(item.change)})`).join("; ") : "none with both years available"}. Campus areas with decreases: ${decreases.length ? decreases.map(item => `${item.campus} (${formatPercent(item.change)})`).join("; ") : "none"}.`);
   setTable("q4-table", q4.map(item => ({
     cells: [item.campus, formatPrice(item.median24), formatPrice(item.median25), formatPercent(item.change), item.count24.toLocaleString("en-US"), item.count25.toLocaleString("en-US")],
     highlight: item.change !== null && sameNumber(item.change, largestIncrease)
   })));
+  const q4ChartRows = [...q4].sort((a, b) => {
+    if (a.change === null) return b.change === null ? a.campus.localeCompare(b.campus) : 1;
+    if (b.change === null) return -1;
+    return b.change - a.change || a.campus.localeCompare(b.campus);
+  });
   drawChart("q4-chart", "bar", {
-    labels: q4.map(item => item.campus),
-    datasets: [{ label: "Median sale price change 2024–2025 (%)", data: q4.map(item => item.change), backgroundColor: q4.map(item => item.change === null ? "#aebdc5" : item.change < 0 ? "#bb6255" : chartColor(2)) }]
+    labels: q4ChartRows.map(item => item.campus),
+    datasets: [{ label: "Median sale price change 2024–2025 (%)", data: q4ChartRows.map(item => item.change), backgroundColor: q4ChartRows.map(item => item.change === null ? "#aebdc5" : item.change < 0 ? "#bb6255" : chartColor(2)) }]
   }, {
     title: "Change in median sale price, 2024 to 2025",
     indexAxis: "y",
-    scales: { x: { title: { display: true, text: "Percentage change (%)" }, ticks: { callback: value => `${value}%` } }, y: { ticks: { autoSkip: false } } },
+    scales: { x: { title: { display: true, text: "Percentage change (%)" }, ticks: { callback: value => `${value}%` } }, y: { reverse: true, ticks: { autoSkip: false } } },
     tooltip: { label: context => `${formatPercent(context.raw)} change` }
   });
 
@@ -354,26 +413,33 @@ function renderFixedQuestions(rows, cities, campuses) {
   const slowest = domValues.length ? Math.max(...domValues) : null;
   const fastestAreas = q5.filter(item => item.median === fastest && fastest !== null);
   const slowestAreas = q5.filter(item => item.median === slowest && slowest !== null);
+  setAnswer("overview-fastest", fastest === null ? "Not available" : `${formatNumber(fastest)} days`);
+  setAnswer("overview-fastest-campus", fastestAreas.length ? fastestAreas.map(item => item.campus).join("; ") : "Q5 · days to contract");
   setAnswer("q5-answer", `Fastest: ${fastestAreas.length ? fastestAreas.map(item => `${item.campus} (${formatNumber(item.median)} days)`).join("; ") : "not available"}. Slowest: ${slowestAreas.length ? slowestAreas.map(item => `${item.campus} (${formatNumber(item.median)} days)`).join("; ") : "not available"}.`);
   setTable("q5-table", q5.map(item => ({
     cells: [item.campus, item.count.toLocaleString("en-US"), item.median === null ? "Not available" : `${formatNumber(item.median)} days`],
     highlight: item.median !== null && (item.median === fastest || item.median === slowest)
   })));
+  const q5ChartRows = [...q5].sort((a, b) => {
+    if (a.median === null) return b.median === null ? a.campus.localeCompare(b.campus) : 1;
+    if (b.median === null) return -1;
+    return b.median - a.median || a.campus.localeCompare(b.campus);
+  });
   drawChart("q5-chart", "bar", {
-    labels: q5.map(item => item.campus),
-    datasets: [{ label: "Median days on market (days)", data: q5.map(item => item.median), backgroundColor: chartColor(2) }]
+    labels: q5ChartRows.map(item => item.campus),
+    datasets: [{ label: "Median days on market (days)", data: q5ChartRows.map(item => item.median), backgroundColor: chartColor(2) }]
   }, {
     title: "Median days on market by campus area",
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Median days on market (days)") }, y: { ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Median days on market (days)") }, y: { reverse: true, ticks: { autoSkip: false } } },
     tooltip: { label: context => `${formatNumber(context.raw)} days` }
   });
 
   const q6 = campuses.map(campus => {
     const group = validRows.filter(row => row.university === campus && row.tax_annual_amount !== null && row.tax_annual_amount > 0 && row.tax_annual_amount < row.sale_price * 0.1);
-      const taxTotal = group.length ? group.reduce((total, row) => total + row.tax_annual_amount, 0) : null;
-      const saleTotal = group.length ? group.reduce((total, row) => total + row.sale_price, 0) : null;
-      return { campus, count: group.length, taxTotal, saleTotal, burden: saleTotal ? taxTotal / saleTotal * 100 : null };
+    const taxTotal = group.length ? group.reduce((total, row) => total + row.tax_annual_amount, 0) : null;
+    const saleTotal = group.length ? group.reduce((total, row) => total + row.sale_price, 0) : null;
+    return { campus, count: group.length, taxTotal, saleTotal, burden: saleTotal ? taxTotal / saleTotal * 100 : null };
   });
   const taxValues = q6.map(item => item.burden).filter(value => value !== null);
   const lowestTax = taxValues.length ? Math.min(...taxValues) : null;
@@ -385,38 +451,67 @@ function renderFixedQuestions(rows, cities, campuses) {
     cells: [item.campus, item.count.toLocaleString("en-US"), formatPrice(item.taxTotal), formatPrice(item.saleTotal), formatPercent(item.burden)],
     highlight: sameNumber(item.burden, highestTax) || sameNumber(item.burden, lowestTax)
   })));
+  const q6ChartRows = [...q6].sort((a, b) => {
+    if (a.burden === null) return b.burden === null ? a.campus.localeCompare(b.campus) : 1;
+    if (b.burden === null) return -1;
+    return b.burden - a.burden || a.campus.localeCompare(b.campus);
+  });
   drawChart("q6-chart", "bar", {
-    labels: q6.map(item => item.campus),
-    datasets: [{ label: "Annual tax burden (%)", data: q6.map(item => item.burden), backgroundColor: chartColor(3) }]
+    labels: q6ChartRows.map(item => item.campus),
+    datasets: [{ label: "Annual tax burden (%)", data: q6ChartRows.map(item => item.burden), backgroundColor: chartColor(3) }]
   }, {
     title: "Annual property tax as a share of sale prices",
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Annual taxes / sale prices (%)", value => `${value}%`) }, y: { ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Annual taxes / sale prices (%)", value => `${value}%`) }, y: { reverse: true, ticks: { autoSkip: false } } },
     tooltip: { label: context => `${formatPercent(context.raw)} tax burden` }
   });
 }
 
 function setupInteractive(rows, cities, campuses) {
   const beds = [...new Set(rows.map(row => row.beds).filter(value => value !== null))].sort((a, b) => a - b);
-  populateSelect(document.getElementById("q7-beds"), beds, value => `${value} bedrooms`, beds.includes(3) ? 3 : beds[0]);
+  const defaultBedroomCount = beds.includes(3) ? 3 : beds[0];
+  populateSelect(document.getElementById("q7-beds"), beds, value => `${value} bedrooms`, defaultBedroomCount);
   document.getElementById("q7-beds").addEventListener("change", () => updateQ7(rows));
+  document.getElementById("q7-reset").addEventListener("click", () => {
+    document.getElementById("q7-beds").value = String(defaultBedroomCount);
+    updateQ7(rows);
+  });
   updateQ7(rows);
 
   ["q8-min", "q8-max"].forEach(id => document.getElementById(id).addEventListener("input", () => updateQ8(rows)));
+  document.getElementById("q8-reset").addEventListener("click", () => {
+    document.getElementById("q8-min").value = String(PRICE_MIN);
+    document.getElementById("q8-max").value = String(PRICE_MAX);
+    updateQ8(rows);
+  });
   updateQ8(rows);
 
   const datedRows = rows.filter(row => saleYear(row) !== null);
   const cityCounts = groupBy(datedRows, cityName);
   const q9Cities = [...cityCounts.keys()].sort((a, b) => cityCounts.get(b).length - cityCounts.get(a).length || a.localeCompare(b));
   const years = [...new Set(datedRows.map(saleYear))].sort((a, b) => a - b);
-  populateSelect(document.getElementById("q9-city"), q9Cities, value => value);
-  populateSelect(document.getElementById("q9-year"), years, value => String(value), years[years.length - 1]);
+  const defaultCity = q9Cities[0] || "";
+  const defaultYear = years[years.length - 1];
+  populateSelect(document.getElementById("q9-city"), q9Cities, value => value, defaultCity);
+  populateSelect(document.getElementById("q9-year"), years, value => String(value), defaultYear);
   ["q9-city", "q9-year"].forEach(id => document.getElementById(id).addEventListener("change", () => updateQ9(rows)));
+  document.getElementById("q9-reset").addEventListener("click", () => {
+    document.getElementById("q9-city").value = defaultCity;
+    document.getElementById("q9-year").value = String(defaultYear);
+    updateQ9(rows);
+  });
   updateQ9(rows);
 
-  populateSelect(document.getElementById("q10-campus"), campuses, value => value);
+  const defaultCampus = campuses[0] || "";
+  populateSelect(document.getElementById("q10-campus"), campuses, value => value, defaultCampus);
   ["q10-budget", "q10-beds"].forEach(id => document.getElementById(id).addEventListener("input", () => updateQ10(rows)));
   document.getElementById("q10-campus").addEventListener("change", () => updateQ10(rows));
+  document.getElementById("q10-reset").addEventListener("click", () => {
+    document.getElementById("q10-campus").value = defaultCampus;
+    document.getElementById("q10-budget").value = "500000";
+    document.getElementById("q10-beds").value = "3";
+    updateQ10(rows);
+  });
   updateQ10(rows);
 }
 
@@ -440,7 +535,7 @@ function updateQ7(rows) {
   }, {
     title: `Median sale price by city (${selectedBeds} bedrooms)`,
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Median sale price (USD)", value => formatPrice(value)) }, y: { ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Median sale price (USD)", value => formatCompactPrice(value)) }, y: { reverse: true, ticks: { autoSkip: false } } },
     tooltip: { label: context => `Median: ${formatPrice(context.raw)}` }
   });
 }
@@ -483,6 +578,7 @@ function updateQ8(rows) {
 function updateQ9(rows) {
   const city = document.getElementById("q9-city").value;
   const year = Number(document.getElementById("q9-year").value);
+  document.getElementById("q9-partial-warning").hidden = year !== 2026;
   const counts = Array(12).fill(0);
   rows.forEach(row => {
     if (cityName(row) !== city || saleYear(row) !== year) return;
@@ -508,6 +604,37 @@ function updateQ9(rows) {
   });
 }
 
+function drawQ10Histogram(distances, distanceMedian, matchingSales) {
+  const maximum = distances.length ? Math.max(...distances) : 0;
+  const binCount = Math.max(DISTANCE_BIN_COUNT, Math.floor(maximum / DISTANCE_BIN_SIZE) + 1);
+  const counts = Array(binCount).fill(0);
+  distances.forEach(distance => {
+    const index = Math.floor(distance / DISTANCE_BIN_SIZE);
+    if (index >= 0 && index < binCount) counts[index] += 1;
+  });
+  const labels = counts.map((_, index) => `${index}–<${index + 1}`);
+  drawChart("q10-chart", "bar", {
+    labels,
+    datasets: [{ label: "Matching sales", data: counts, backgroundColor: chartColor(1), borderRadius: 3 }]
+  }, {
+    title: `Distance to campus · ${matchingSales.toLocaleString("en-US")} matching sales, ${distances.length.toLocaleString("en-US")} with distance`,
+    scales: {
+      x: { title: { display: true, text: "Distance to campus (miles)" }, ticks: { autoSkip: true, maxRotation: 0 } },
+      y: { ...valueAxis("Matching sales (count)") }
+    },
+    medianMarker: distanceMedian === null ? {} : {
+      value: distanceMedian,
+      binSize: DISTANCE_BIN_SIZE,
+      label: `Median ${formatNumber(distanceMedian)} mi`
+    },
+    extraPlugins: distanceMedian === null ? [] : [medianDistanceMarker],
+    tooltip: {
+      title: items => `${items[0]?.label ?? ""} miles`,
+      label: context => `${context.raw.toLocaleString("en-US")} matching ${context.raw === 1 ? "sale" : "sales"}`
+    }
+  });
+}
+
 function updateQ10(rows) {
   const campus = document.getElementById("q10-campus").value;
   const budget = numeric(document.getElementById("q10-budget").value);
@@ -515,7 +642,7 @@ function updateQ10(rows) {
   if (budget === null || beds === null || budget < 0 || beds < 0 || !Number.isInteger(beds)) {
     setAnswer("q10-answer", "Enter a non-negative maximum budget and a whole-number minimum bedroom count.");
     setTable("q10-table", []);
-    drawChart("q10-chart", "bar", { labels: [], datasets: [{ label: "Median miles to campus (miles)", data: [], backgroundColor: chartColor(1) }] }, { title: "Median miles to campus", scales: { x: { ...valueAxis("Median miles to campus (miles)") } } });
+    drawQ10Histogram([], null, 0);
     return;
   }
   const matches = rows.filter(row => row.university === campus && hasValidPrice(row) && row.sale_price <= budget && row.beds !== null && row.beds >= beds);
@@ -529,14 +656,7 @@ function updateQ10(rows) {
   setTable("q10-table", matches.length ? [{
     cells: [campus, formatPrice(budget), beds.toLocaleString("en-US"), matches.length.toLocaleString("en-US"), distances.length.toLocaleString("en-US"), formatNumber(distanceMedian)]
   }] : []);
-  drawChart("q10-chart", "bar", {
-    labels: distanceMedian === null ? [] : [campus],
-    datasets: [{ label: "Median miles to campus (miles)", data: distanceMedian === null ? [] : [distanceMedian], backgroundColor: chartColor(1) }]
-  }, {
-    title: "Median miles to campus for matching sales",
-    scales: { y: { ...valueAxis("Median distance (miles)") } },
-    tooltip: { label: context => `${formatNumber(context.raw)} miles` }
-  });
+  drawQ10Histogram(distances, distanceMedian, matches.length);
 }
 
 async function loadDashboard() {

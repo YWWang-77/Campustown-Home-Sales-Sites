@@ -8,6 +8,8 @@ Q1–Q6 report fixed full-dataset analyses: city medians; city mean/median gaps;
 
 Q7–Q10 are interactive: select an exact bedroom count, an inclusive price range, a city and sale year, or a campus area with a maximum budget and minimum bedroom count. The charts, written answers, and result tables update together.
 
+The dashboard also includes sticky Q1–Q10 navigation, a data-derived key-findings overview, compact currency axes, collapsible detail tables, and an individual reset for each interactive question. Q9 warns that 2026 is partial-year data while still showing every month; zero means no matching record appears in this dataset. Q10 shows a one-mile-bin distance histogram with a median marker and the matching-sale count.
+
 ## Live site
 
 https://ywwang-77.github.io/Campustown-Home-Sales-Sites/
@@ -26,7 +28,7 @@ Run the independent Python checks from the repository root with:
 python3 scripts/verify_analysis.py
 ```
 
-The script uses Python's standard library and prints calculated summary results plus multi-input checks for Q7–Q10, including empty results and inclusive endpoints.
+The script uses Python's standard library and prints calculated summary results plus multi-input checks for Q7–Q10, including empty results and inclusive endpoints. The dashboard regression also checks that Q1–Q6 remain unchanged after filters, all four reset buttons restore defaults, Q9 retains 12 months and only warns in 2026, Q10 histogram counts match qualifying sales, and Q4–Q6 bars are value-sorted.
 
 ## Tools and deployment
 
