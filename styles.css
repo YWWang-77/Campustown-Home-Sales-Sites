@@ -1,0 +1,98 @@
+:root {
+  color-scheme: light;
+  --ink: #1d2a35;
+  --muted: #596a75;
+  --line: #d7e0e5;
+  --surface: #fff;
+  --background: #f3f6f7;
+  --accent: #176b87;
+  --accent-dark: #0e4d63;
+  --accent-soft: #e7f2f5;
+  --positive: #176b45;
+  --negative: #a63d35;
+  font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+}
+
+main {
+  width: min(100% - 2rem, 76rem);
+  margin: 0 auto;
+  padding: 3rem 0 4rem;
+}
+
+h1, h2, p { margin-top: 0; }
+h1 { max-width: 48rem; margin-bottom: 0.75rem; font-size: clamp(2.2rem, 5vw, 3.65rem); line-height: 1.08; letter-spacing: -0.035em; }
+h2 { margin: 0; font-size: clamp(1.2rem, 2vw, 1.55rem); line-height: 1.25; }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.92em; }
+
+.page-header { margin-bottom: 1.75rem; }
+.eyebrow { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.78rem; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; }
+.intro { max-width: 46rem; margin-bottom: 0; color: var(--muted); font-size: 1.1rem; }
+.notice { margin: 1.5rem 0; padding: 1rem 1.2rem; border-left: 4px solid var(--accent); border-radius: 0 0.65rem 0.65rem 0; background: var(--accent-soft); }
+.notice strong { color: var(--accent-dark); }
+.notice p { margin: 0.25rem 0 0; }
+.load-status { margin: 1rem 0; color: var(--muted); }
+.load-status:empty { display: none; }
+
+.question {
+  margin: 1.5rem 0;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  box-shadow: 0 0.4rem 1.4rem rgb(29 42 53 / 4%);
+  scroll-margin-top: 1rem;
+}
+
+.question-heading { display: flex; align-items: flex-start; gap: 0.9rem; margin-bottom: 1rem; }
+.question-heading > div { min-width: 0; }
+.question-heading p { margin: 0.4rem 0 0; color: var(--muted); }
+.question-number { display: grid; flex: 0 0 2.8rem; height: 2.8rem; place-items: center; border-radius: 0.65rem; background: var(--accent-soft); color: var(--accent-dark); font-size: 0.9rem; font-weight: 800; }
+.answer { min-height: 1.5rem; margin: 0.9rem 0; padding: 0.75rem 0.9rem; border-radius: 0.5rem; background: #f7f9fa; }
+.answer:empty { display: none; }
+.visual { position: relative; min-height: 19rem; margin: 1rem 0 1.25rem; }
+.visual-short { min-height: 13rem; }
+.visual canvas { width: 100%; max-height: 30rem; }
+.chart-unavailable { color: var(--muted); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: 0.85rem 1rem; margin: 1rem 0; }
+.controls label { display: grid; gap: 0.35rem; min-width: 12rem; color: var(--muted); font-size: 0.9rem; font-weight: 650; }
+.controls input, .controls select {
+  width: 100%;
+  min-height: 2.65rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #aebdc5;
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.controls input:focus, .controls select:focus { outline: 3px solid rgb(23 107 135 / 22%); border-color: var(--accent); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 0.6rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+caption { padding: 0.8rem 0.9rem; color: var(--muted); text-align: left; font-size: 0.88rem; }
+th, td { padding: 0.7rem 0.85rem; border-top: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-size: 0.76rem; letter-spacing: 0.045em; text-transform: uppercase; }
+td:not(:first-child), th:not(:first-child) { text-align: right; }
+tbody tr.highlight { background: #edf7f1; }
+.positive { color: var(--positive); font-weight: 700; }
+.negative { color: var(--negative); font-weight: 700; }
+
+footer { margin-top: 2rem; color: var(--muted); font-size: 0.87rem; }
+footer p { margin: 0.4rem 0; }
+
+@media (max-width: 42rem) {
+  main { width: min(100% - 1rem, 76rem); padding-top: 1.6rem; }
+  .question { padding: 0.9rem; }
+  .visual { min-height: 15rem; }
+  .controls label { flex: 1 1 10rem; }
+  th, td { padding: 0.65rem; }
+}
