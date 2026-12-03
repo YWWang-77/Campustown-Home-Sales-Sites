@@ -78,3 +78,36 @@ Document your changes in AGENT_LOG.md and create a pull request for my review. D
 
 - **Agent produced:** Replaced the single-question page with a ten-section responsive dashboard, static Q1–Q6 calculations, dynamic Q7–Q10 controls, chart/table output, an independent Python verification script, and updated project documentation. Kept the existing root-publishing Pages workflow and source datasets unchanged.
 - **Checked or changed:** Python independently processed all 35,442 rows (35,371 valid-price rows). It confirmed the Q1 leader (Davis, CA, $889,000), Q2 leader (Athens, GA, 32.80% above its median), 3 Q3 rank changes, 2 Q4 decreases, Q5's 7/27-day extremes, and all Q6 campus burdens. Q7 was checked at 2, 3, 4, and 99 bedrooms; Q8 at the full valid range, an arbitrary range, an exact observed-price endpoint, and an inverted range; Q9 with Gainesville/2026 and Madison/2023; and Q10 with two campuses/budgets plus empty-result cases. A Node DOM/Chart.js harness also exercised those controls and their tables. The first Q2 implementation named only the first city at the maximum gap; reviewing the all-ties requirement caught it, and the answer now names every tied city. A local browser preview was not run because the server-start request was denied. The GitHub Pages workflow was not changed.
+
+## 2026-12-03: Improving Part 2 dashboard usability
+
+- **Asked:**
+
+```text
+Continue improving the existing Part 2 dashboard on the main branch. The first implementation is deployed successfully. Do not rebuild the website from scratch.
+
+Focus on usability, interactive functionality, and professional data visualization.
+
+1. Add a sticky navigation bar with links to Q1–Q10.
+2. Add a compact overview section highlighting the most important findings.
+3. Improve typography, spacing, colors, and visual hierarchy.
+4. Format currency axis labels using compact notation, such as $100k and $1M.
+5. Replace the Q3 line chart with a clearer rank-comparison visualization.
+6. Sort the Q4–Q6 bar charts by their corresponding values.
+7. Make detailed data tables collapsible while keeping all required information accessible.
+8. Improve Q7–Q10 controls and add individual reset buttons.
+9. Add a clear partial-year data warning for Q9 when 2026 is selected. Preserve all twelve months and distinguish zero recorded sales from incomplete dataset coverage.
+10. Replace the single-bar Q10 chart with a distance distribution histogram and clearly indicate the median distance and matching sales count.
+11. Ensure the dashboard works well on desktop and mobile devices.
+
+Preserve all ten questions, existing calculation rules, numerical accuracy, source datasets, and GitHub Pages deployment configuration. Q1–Q6 must remain independent of interactive filters.
+
+Run regression tests to confirm that the existing analytical results remain correct and that Q7–Q10 update dynamically.
+
+Update README.md and AGENT_LOG.md with an accurate record of the improvements and testing performed.
+
+Create a new pull request for my review. Do not merge it yourself.
+```
+
+- **Agent produced:** Improved the existing dashboard with sticky question navigation, computed overview cards, compact currency axes, paired horizontal Q3 rank bars, value-sorted Q4–Q6 bars, native collapsible result tables, styled inputs and reset buttons for Q7–Q10, an explicit 2026 partial-year warning, and a one-mile-bin Q10 distance histogram with a median marker. Updated README usability and verification notes.
+- **Checked or changed:** Re-ran `node --check app.js` and `python3 scripts/verify_analysis.py`; the established Q1–Q10 results remain unchanged. A Node DOM/Chart.js harness verified Q7–Q10 updates and resets, the twelve Q9 month rows and 2026-only warning, the 286-record Q10 histogram and 1.9-mile median marker, compact `$100k`/`$1M` tick formatting, descending Q4–Q6 chart data, and that Q1–Q6 answers/chart data did not change after interactive filters. An HTML parser verified all ten section anchors, charts, disclosures, and reset controls. One initial Q9 test expectation incorrectly requested a 2026 warning while 2023 was selected; I corrected the test setup and verified both year states.

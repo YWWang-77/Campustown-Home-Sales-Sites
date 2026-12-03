@@ -18,6 +18,25 @@
       <p class="intro">Explore prices, timing, taxes, and campus proximity across 18 cities and 11 university areas.</p>
     </header>
 
+    <nav class="question-nav" aria-label="Question navigation">
+      <a class="nav-home" href="#top">Overview</a>
+      <a href="#q1">Q1</a><a href="#q2">Q2</a><a href="#q3">Q3</a><a href="#q4">Q4</a><a href="#q5">Q5</a>
+      <a href="#q6">Q6</a><a href="#q7">Q7</a><a href="#q8">Q8</a><a href="#q9">Q9</a><a href="#q10">Q10</a>
+    </nav>
+
+    <section class="overview" id="top" aria-labelledby="overview-title">
+      <div class="overview-heading">
+        <p class="eyebrow">At a glance</p>
+        <h2 id="overview-title">The key findings</h2>
+      </div>
+      <div class="overview-grid">
+        <article class="overview-card"><span>Highest city median</span><strong id="overview-highest-price">Calculating…</strong><small id="overview-highest-city">Q1 · valid sale prices</small></article>
+        <article class="overview-card"><span>Largest mean–median gap</span><strong id="overview-largest-gap">Calculating…</strong><small id="overview-gap-city">Q2 · all sale prices</small></article>
+        <article class="overview-card"><span>Fastest median market</span><strong id="overview-fastest">Calculating…</strong><small id="overview-fastest-campus">Q5 · days to contract</small></article>
+        <article class="overview-card"><span>Largest annual price increase</span><strong id="overview-increase">Calculating…</strong><small id="overview-increase-campus">Q4 · 2024 to 2025</small></article>
+      </div>
+    </section>
+
     <aside class="notice" aria-label="Data and method notes">
       <strong>How to read these results</strong>
       <p>Unless a question says otherwise, sale prices from $10,000 through $5,000,000 are included. City means city and state together; campus area means the <code>university</code> field. Blank values are excluded from calculations that need them, and repeated street addresses remain separate sales keyed by listing ID.</p>
@@ -28,50 +47,53 @@
       <div class="question-heading"><span class="question-number">Q1</span><div><h2 id="q1-title">Which city has the highest median sale price?</h2><p>All cities are shown; valid sale prices only.</p></div></div>
       <p class="answer" id="q1-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q1-chart" role="img" aria-label="Median sale price by city"></canvas></div>
-      <div class="table-wrap"><table><caption>Median sale price and included sale count by city</caption><thead><tr><th>City, state</th><th>Sales</th><th>Median sale price (USD)</th></tr></thead><tbody id="q1-table"></tbody></table></div>
+      <details class="data-details"><summary>Show all city results</summary><div class="table-wrap"><table><caption>Median sale price and included sale count by city</caption><thead><tr><th>City, state</th><th>Sales</th><th>Median sale price (USD)</th></tr></thead><tbody id="q1-table"></tbody></table></div></details>
     </section>
 
     <section class="question" id="q2" aria-labelledby="q2-title">
       <div class="question-heading"><span class="question-number">Q2</span><div><h2 id="q2-title">Where is mean sale price furthest above the median?</h2><p>All rows are used, including prices outside the valid-price range.</p></div></div>
       <p class="answer" id="q2-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q2-chart" role="img" aria-label="Mean and median sale price by city"></canvas></div>
-      <div class="table-wrap"><table><caption>Mean, median, and mean-minus-median gap by city</caption><thead><tr><th>City, state</th><th>Mean sale price (USD)</th><th>Median sale price (USD)</th><th>Gap above median</th></tr></thead><tbody id="q2-table"></tbody></table></div>
+      <details class="data-details"><summary>Show all city results</summary><div class="table-wrap"><table><caption>Mean, median, and mean-minus-median gap by city</caption><thead><tr><th>City, state</th><th>Mean sale price (USD)</th><th>Median sale price (USD)</th><th>Gap above median</th></tr></thead><tbody id="q2-table"></tbody></table></div></details>
     </section>
 
     <section class="question" id="q3" aria-labelledby="q3-title">
       <div class="question-heading"><span class="question-number">Q3</span><div><h2 id="q3-title">How do city mean-price rankings change?</h2><p>Rank 1 is the highest mean; tied means share a rank. Rank change is valid-price rank minus all-row rank.</p></div></div>
       <p class="answer" id="q3-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q3-chart" role="img" aria-label="City ranking by mean sale price with all rows and valid prices"></canvas></div>
-      <div class="table-wrap"><table><caption>Every city ranked using all rows and valid sale prices</caption><thead><tr><th>City, state</th><th>All-row rank</th><th>Valid-price rank</th><th>Rank change</th><th>All-row mean (USD)</th><th>Valid-price mean (USD)</th></tr></thead><tbody id="q3-table"></tbody></table></div>
+      <details class="data-details"><summary>Show all city ranks and means</summary><div class="table-wrap"><table><caption>Every city ranked using all rows and valid sale prices</caption><thead><tr><th>City, state</th><th>All-row rank</th><th>Valid-price rank</th><th>Rank change</th><th>All-row mean (USD)</th><th>Valid-price mean (USD)</th></tr></thead><tbody id="q3-table"></tbody></table></div></details>
     </section>
 
     <section class="question" id="q4" aria-labelledby="q4-title">
       <div class="question-heading"><span class="question-number">Q4</span><div><h2 id="q4-title">How did median sale prices change by campus area?</h2><p>Percentage change from 2024 to 2025 using valid sale prices and sale dates.</p></div></div>
       <p class="answer" id="q4-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q4-chart" role="img" aria-label="Percentage change in median sale price from 2024 to 2025 by campus area"></canvas></div>
-      <div class="table-wrap"><table><caption>Annual medians and percentage change by campus area</caption><thead><tr><th>Campus area</th><th>2024 median (USD)</th><th>2025 median (USD)</th><th>Change</th><th>2024 sales</th><th>2025 sales</th></tr></thead><tbody id="q4-table"></tbody></table></div>
+      <details class="data-details"><summary>Show all campus-area results</summary><div class="table-wrap"><table><caption>Annual medians and percentage change by campus area</caption><thead><tr><th>Campus area</th><th>2024 median (USD)</th><th>2025 median (USD)</th><th>Change</th><th>2024 sales</th><th>2025 sales</th></tr></thead><tbody id="q4-table"></tbody></table></div></details>
     </section>
 
     <section class="question" id="q5" aria-labelledby="q5-title">
       <div class="question-heading"><span class="question-number">Q5</span><div><h2 id="q5-title">Where do listed homes go under contract fastest?</h2><p>Days on market is contract date minus list date; both dates and a valid sale price are required.</p></div></div>
       <p class="answer" id="q5-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q5-chart" role="img" aria-label="Median days on market by campus area"></canvas></div>
-      <div class="table-wrap"><table><caption>Median days on market and included sales by campus area</caption><thead><tr><th>Campus area</th><th>Sales with both dates</th><th>Median days on market</th></tr></thead><tbody id="q5-table"></tbody></table></div>
+      <details class="data-details"><summary>Show all campus-area results</summary><div class="table-wrap"><table><caption>Median days on market and included sales by campus area</caption><thead><tr><th>Campus area</th><th>Sales with both dates</th><th>Median days on market</th></tr></thead><tbody id="q5-table"></tbody></table></div></details>
     </section>
 
     <section class="question" id="q6" aria-labelledby="q6-title">
       <div class="question-heading"><span class="question-number">Q6</span><div><h2 id="q6-title">Which campus areas have the highest and lowest tax burden?</h2><p>Sum of qualifying annual taxes divided by sum of corresponding valid sale prices.</p></div></div>
       <p class="answer" id="q6-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q6-chart" role="img" aria-label="Annual property taxes as a percentage of sale prices by campus area"></canvas></div>
-      <div class="table-wrap"><table><caption>Tax burden from valid prices and taxes greater than zero and less than 10% of sale price</caption><thead><tr><th>Campus area</th><th>Qualifying sales</th><th>Sum of taxes (USD)</th><th>Sum of sale prices (USD)</th><th>Tax burden</th></tr></thead><tbody id="q6-table"></tbody></table></div>
+      <details class="data-details"><summary>Show all campus-area results</summary><div class="table-wrap"><table><caption>Tax burden from valid prices and taxes greater than zero and less than 10% of sale price</caption><thead><tr><th>Campus area</th><th>Qualifying sales</th><th>Sum of taxes (USD)</th><th>Sum of sale prices (USD)</th><th>Tax burden</th></tr></thead><tbody id="q6-table"></tbody></table></div></details>
     </section>
 
     <section class="question interactive" id="q7" aria-labelledby="q7-title">
       <div class="question-heading"><span class="question-number">Q7</span><div><h2 id="q7-title">Which city is least expensive for this bedroom count?</h2><p>Exact bedroom count; valid sale prices only.</p></div></div>
-      <div class="controls"><label for="q7-beds">Exact bedrooms</label><select id="q7-beds"></select></div>
+      <div class="controls">
+        <label for="q7-beds">Exact bedrooms<select id="q7-beds"></select></label>
+        <button class="reset-button" id="q7-reset" type="button">Reset Q7</button>
+      </div>
       <p class="answer" id="q7-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q7-chart" role="img" aria-label="Median sale price by city for selected exact bedroom count"></canvas></div>
-      <div class="table-wrap"><table><caption>Median sale price and sales count by city for the selected bedroom count</caption><thead><tr><th>City, state</th><th>Sales</th><th>Median sale price (USD)</th></tr></thead><tbody id="q7-table"></tbody></table></div>
+      <details class="data-details"><summary>Show all city results</summary><div class="table-wrap"><table><caption>Median sale price and sales count by city for the selected bedroom count</caption><thead><tr><th>City, state</th><th>Sales</th><th>Median sale price (USD)</th></tr></thead><tbody id="q7-table"></tbody></table></div></details>
     </section>
 
     <section class="question interactive" id="q8" aria-labelledby="q8-title">
@@ -79,10 +101,11 @@
       <div class="controls">
         <label for="q8-min">Minimum sale price (USD)<input id="q8-min" type="number" min="0" step="any" value="10000"></label>
         <label for="q8-max">Maximum sale price (USD)<input id="q8-max" type="number" min="0" step="any" value="5000000"></label>
+        <button class="reset-button" id="q8-reset" type="button">Reset Q8</button>
       </div>
       <p class="answer" id="q8-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q8-chart" role="img" aria-label="Median days on market by city for selected sale price range"></canvas></div>
-      <div class="table-wrap"><table><caption>Median days on market and sales count by city for the selected inclusive price range</caption><thead><tr><th>City, state</th><th>Sales with both dates</th><th>Median days on market</th></tr></thead><tbody id="q8-table"></tbody></table></div>
+      <details class="data-details"><summary>Show all city results</summary><div class="table-wrap"><table><caption>Median days on market and sales count by city for the selected inclusive price range</caption><thead><tr><th>City, state</th><th>Sales with both dates</th><th>Median days on market</th></tr></thead><tbody id="q8-table"></tbody></table></div></details>
     </section>
 
     <section class="question interactive" id="q9" aria-labelledby="q9-title">
@@ -90,10 +113,12 @@
       <div class="controls">
         <label for="q9-city">City, state<select id="q9-city"></select></label>
         <label for="q9-year">Sale year<select id="q9-year"></select></label>
+        <button class="reset-button" id="q9-reset" type="button">Reset Q9</button>
       </div>
+      <p class="partial-year-warning" id="q9-partial-warning" role="note" hidden><strong>Partial-year coverage:</strong> 2026 data are incomplete because this dataset was collected in March 2026. A month showing 0 means no matching sale records are present in this dataset; it does not mean there were no real-world sales.</p>
       <p class="answer" id="q9-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q9-chart" role="img" aria-label="Monthly sale counts for selected city and year"></canvas></div>
-      <div class="table-wrap"><table><caption>Sales with a recorded sale date, January through December</caption><thead><tr><th>Month</th><th>Sales</th></tr></thead><tbody id="q9-table"></tbody></table></div>
+      <details class="data-details"><summary>Show January–December counts</summary><div class="table-wrap"><table><caption>Sales with a recorded sale date, January through December; zero means no record appears in this dataset</caption><thead><tr><th>Month</th><th>Sales</th></tr></thead><tbody id="q9-table"></tbody></table></div></details>
     </section>
 
     <section class="question interactive" id="q10" aria-labelledby="q10-title">
@@ -102,10 +127,11 @@
         <label for="q10-campus">Campus area<select id="q10-campus"></select></label>
         <label for="q10-budget">Maximum budget (USD)<input id="q10-budget" type="number" min="0" step="any" value="500000"></label>
         <label for="q10-beds">Minimum bedrooms<input id="q10-beds" type="number" min="0" step="1" value="3"></label>
+        <button class="reset-button" id="q10-reset" type="button">Reset Q10</button>
       </div>
       <p class="answer" id="q10-answer" aria-live="polite"></p>
-      <div class="visual visual-short"><canvas id="q10-chart" role="img" aria-label="Median miles to campus for matching sales"></canvas></div>
-      <div class="table-wrap"><table><caption>Selected campus area, budget, and bedroom conditions</caption><thead><tr><th>Campus area</th><th>Maximum budget (USD)</th><th>Minimum bedrooms</th><th>Matching sales</th><th>Sales with distance</th><th>Median miles to campus</th></tr></thead><tbody id="q10-table"></tbody></table></div>
+      <div class="visual visual-histogram"><canvas id="q10-chart" role="img" aria-label="Histogram of miles to campus for matching sales"></canvas></div>
+      <details class="data-details"><summary>Show selected filters and summary</summary><div class="table-wrap"><table><caption>Selected campus area, budget, and bedroom conditions</caption><thead><tr><th>Campus area</th><th>Maximum budget (USD)</th><th>Minimum bedrooms</th><th>Matching sales</th><th>Sales with distance</th><th>Median miles to campus</th></tr></thead><tbody id="q10-table"></tbody></table></div></details>
     </section>
 
     <footer>
