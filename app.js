@@ -5,6 +5,14 @@ const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD",
 const percentFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const charts = new Map();
 const colors = ["#176b87", "#d08436", "#4d916b", "#9d638f", "#5476a5", "#bb6255"];
+const chartAccents = {
+  winner: "#b87333",
+  positive: "#477f64",
+  negative: "#bb6863",
+  neutral: "#78868d",
+  quality: "#4b7890"
+};
+const chartFont = "DM Sans, system-ui, sans-serif";
 const DISTANCE_BIN_SIZE = 1;
 const DISTANCE_BIN_COUNT = 16;
 const EXPLORE_URL_KEYS = [
@@ -41,7 +49,7 @@ const medianDistanceMarker = {
     context.stroke();
     context.setLineDash([]);
     context.fillStyle = "#8b302b";
-    context.font = "600 12px system-ui, sans-serif";
+    context.font = `600 12px ${chartFont}`;
     context.textAlign = x > area.right - 120 ? "right" : "left";
     context.fillText(options.label, x + (context.textAlign === "left" ? 6 : -6), area.top + 14);
     context.restore();
@@ -156,6 +164,22 @@ function formatPercent(value) {
   return value === null || !Number.isFinite(value) ? "Not available" : `${percentFormat.format(value)}%`;
 }
 
+function wrapChartLabel(label, maxLength = 24) {
+  const words = String(label).split(/\s+/);
+  const lines = [];
+  let line = "";
+  words.forEach(word => {
+    if (line && `${line} ${word}`.length > maxLength) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  });
+  if (line) lines.push(line);
+  return lines;
+}
+
 function setAnswer(id, text) {
   document.getElementById(id).textContent = text;
 }
@@ -205,8 +229,8 @@ function drawChart(id, type, data, options = {}) {
     ? Object.fromEntries(Object.entries(options.scales).map(([name, scale]) => [name, {
       ...scale,
       grid: { color: gridColor, ...scale.grid },
-      ticks: { color: textColor, ...scale.ticks },
-      title: { color: textColor, ...scale.title }
+      ticks: { color: textColor, font: { family: chartFont, size: 11 }, ...scale.ticks },
+      title: { color: textColor, font: { family: chartFont, size: 12, weight: "600" }, ...scale.title }
     }]))
     : undefined;
   const config = {
@@ -215,16 +239,20 @@ function drawChart(id, type, data, options = {}) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: { padding: { top: 8, right: 12, bottom: 4, left: 8 } },
+      font: { family: chartFont, size: 12 },
       interaction: { mode: "index", intersect: false },
       plugins: {
-        legend: { display: data.datasets.length > 1, position: "bottom", labels: { color: textColor } },
-        title: { display: true, text: options.title, color: textColor, font: { size: 14, weight: "600" } },
+        legend: { display: data.datasets.length > 1, position: "bottom", labels: { color: textColor, font: { family: chartFont, size: 12 }, padding: 18 } },
+        title: { display: true, text: options.title, color: textColor, font: { family: chartFont, size: 15, weight: "700" }, padding: { top: 4, bottom: 16 } },
         tooltip: {
           backgroundColor: dark ? "#15232d" : "#ffffff",
           titleColor: textColor,
           bodyColor: textColor,
           borderColor: dark ? "#405665" : "#cbd8df",
           borderWidth: 1,
+          titleFont: { family: chartFont, size: 13, weight: "700" },
+          bodyFont: { family: chartFont, size: 12 },
           callbacks: options.tooltip || {}
         },
         medianDistanceMarker: options.medianMarker || {}
@@ -570,7 +598,7 @@ function renderExplore(rows) {
   }, {
     title: "Median valid sale price by city",
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Median sale price (USD)", formatCompactPrice) }, y: { ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Median sale price (USD)", formatCompactPrice) }, y: { ticks: { autoSkip: false, callback: (_value, index) => wrapChartLabel(byCity[index]?.city || "") } } },
     tooltip: { label: context => `${formatPrice(context.raw)} median · ${byCity[context.dataIndex]?.count.toLocaleString("en-US") ?? 0} sales` }
   });
   const byYear = [...groupBy(filtered.filter(row => saleYear(row) !== null), saleYear).entries()]
@@ -752,11 +780,16 @@ function renderFixedQuestions(rows, cities, campuses) {
   })));
   drawChart("q1-chart", "bar", {
     labels: q1.map(item => item.city),
-    datasets: [{ label: "Median sale price (USD)", data: q1.map(item => item.median), backgroundColor: chartColor(0) }]
+    datasets: [{
+      label: "Median sale price (USD)",
+      data: q1.map(item => item.median),
+      backgroundColor: q1.map(item => item.median === highestPrice ? chartAccents.winner : chartColor(0)),
+      borderRadius: 4
+    }]
   }, {
     title: "Median sale price by city (valid prices)",
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Median sale price (USD)", value => formatCompactPrice(value)) }, y: { reverse: true, ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Median sale price (USD)", value => formatCompactPrice(value)) }, y: { reverse: true, ticks: { autoSkip: false, callback: (_value, index) => wrapChartLabel(q1[index]?.city || "") } } },
     tooltip: { label: context => `Median: ${formatPrice(context.raw)}` }
   });
 
@@ -782,9 +815,10 @@ function renderFixedQuestions(rows, cities, campuses) {
     datasets: [{
       label: "City",
       data: q2.map(item => ({ x: item.median, y: item.mean, city: item.city })),
-      pointRadius: 5,
-      pointHoverRadius: 7,
-      backgroundColor: chartColor(0)
+      pointRadius: q2.map(item => sameNumber(item.gap, largestGap) ? 7 : 5),
+      pointHoverRadius: q2.map(item => sameNumber(item.gap, largestGap) ? 9 : 7),
+      backgroundColor: q2.map(item => sameNumber(item.gap, largestGap) ? chartAccents.winner : chartColor(0)),
+      borderColor: q2.map(item => sameNumber(item.gap, largestGap) ? chartAccents.winner : chartColor(0))
     }]
   }, {
     title: "Mean versus median sale price by city (all rows)",
@@ -838,21 +872,50 @@ function renderFixedQuestions(rows, cities, campuses) {
   setTable("q3-table", q3.map(item => ({
     cells: [item.city, item.allRank ?? "Not ranked", item.validRank ?? "Not ranked", item.change === null ? "Not available" : item.change > 0 ? `Down ${item.change}` : item.change < 0 ? `Up ${Math.abs(item.change)}` : "No change", formatPrice(item.allMean), formatPrice(item.validMean)]
   })));
-  const q3ChartRows = [...q3].sort((a, b) => (a.allRank ?? Infinity) - (b.allRank ?? Infinity) || a.city.localeCompare(b.city));
+  const q3ChartRows = [...q3].sort((a, b) => (a.change ?? 0) - (b.change ?? 0) || a.city.localeCompare(b.city));
+  const largestRankShift = Math.max(1, ...q3ChartRows.map(item => Math.abs(item.change ?? 0)));
   drawChart("q3-chart", "bar", {
     labels: q3ChartRows.map(item => item.city),
-    datasets: [
-      { label: "All rows", data: q3ChartRows.map(item => item.allRank), backgroundColor: chartColor(0), borderRadius: 3 },
-      { label: "Valid sale prices", data: q3ChartRows.map(item => item.validRank), backgroundColor: chartColor(1), borderRadius: 3 }
-    ]
+    datasets: [{
+      label: "Change in rank",
+      data: q3ChartRows.map(item => item.change),
+      backgroundColor: q3ChartRows.map(item => item.change < 0
+        ? chartAccents.positive
+        : item.change > 0 ? chartAccents.negative : chartAccents.neutral),
+      borderRadius: 4,
+      borderSkipped: false
+    }]
   }, {
-    title: "Mean sale-price rank by city (rank 1 is highest)",
+    title: "Change in mean-price rank after applying valid-price rule",
     indexAxis: "y",
     scales: {
-      x: { reverse: true, min: 1, max: cities.length, title: { display: true, text: "Mean-price rank (rank 1 is highest)" }, ticks: { stepSize: 1, precision: 0 } },
-      y: { reverse: true, ticks: { autoSkip: false } }
+      x: {
+        min: -largestRankShift,
+        max: largestRankShift,
+        title: { display: true, text: "Rank change (valid-price rank − all-row rank)" },
+        grid: {
+          color: context => context.tick.value === 0 ? chartAccents.neutral : currentThemeColors().grid,
+          lineWidth: context => context.tick.value === 0 ? 2 : 1
+        },
+        ticks: {
+          stepSize: 1,
+          precision: 0,
+          callback: value => value === 0 ? "0 · no change" : value > 0 ? `+${value}` : `−${Math.abs(value)}`
+        }
+      },
+      y: { reverse: true, ticks: { autoSkip: false, callback: (_value, index) => wrapChartLabel(q3ChartRows[index]?.city || "") } }
     },
-    tooltip: { label: context => `${context.dataset.label}: rank ${context.raw ?? "not available"}` }
+    tooltip: {
+      label: context => {
+        const item = q3ChartRows[context.dataIndex];
+        const change = item.change === null ? "not ranked" : item.change < 0
+          ? `improved ${Math.abs(item.change)} ${Math.abs(item.change) === 1 ? "position" : "positions"}`
+          : item.change > 0
+            ? `lower by ${item.change} ${item.change === 1 ? "position" : "positions"}`
+            : "no change";
+        return `All-row rank ${item.allRank}; valid-price rank ${item.validRank}; ${change}`;
+      }
+    }
   });
 
   const q4Groups = groupBy(validRows.filter(row => [2024, 2025].includes(saleYear(row))), row => row.university);
@@ -885,11 +948,14 @@ function renderFixedQuestions(rows, cities, campuses) {
   });
   drawChart("q4-chart", "bar", {
     labels: q4ChartRows.map(item => item.campus),
-    datasets: [{ label: "Median sale price change 2024–2025 (%)", data: q4ChartRows.map(item => item.change), backgroundColor: q4ChartRows.map(item => item.change === null ? "#aebdc5" : item.change < 0 ? "#bb6255" : chartColor(2)) }]
+    datasets: [{ label: "Median sale price change 2024–2025 (%)", data: q4ChartRows.map(item => item.change), backgroundColor: q4ChartRows.map(item => item.change === null
+      ? chartAccents.neutral
+      : item.change < 0 ? chartAccents.negative
+        : largestIncrease !== null && sameNumber(item.change, largestIncrease) ? chartAccents.winner : chartColor(2)) }]
   }, {
     title: "Change in median sale price, 2024 to 2025",
     indexAxis: "y",
-    scales: { x: { title: { display: true, text: "Percentage change (%)" }, ticks: { callback: value => `${value}%` } }, y: { reverse: true, ticks: { autoSkip: false } } },
+    scales: { x: { title: { display: true, text: "Percentage change (%)" }, ticks: { callback: value => `${value}%` } },     y: { reverse: true, ticks: { autoSkip: false, callback: (_value, index) => wrapChartLabel(q4ChartRows[index]?.campus || "") } } },
     tooltip: { label: context => `${formatPercent(context.raw)} change` }
   });
 
@@ -917,11 +983,18 @@ function renderFixedQuestions(rows, cities, campuses) {
   });
   drawChart("q5-chart", "bar", {
     labels: q5ChartRows.map(item => item.campus),
-    datasets: [{ label: "Median days on market (days)", data: q5ChartRows.map(item => item.median), backgroundColor: chartColor(2) }]
+    datasets: [{
+      label: "Median days on market (days)",
+      data: q5ChartRows.map(item => item.median),
+      backgroundColor: q5ChartRows.map(item => item.median === fastest
+        ? chartAccents.positive
+        : item.median === slowest ? chartAccents.negative : chartColor(2)),
+      borderRadius: 4
+    }]
   }, {
     title: "Median days on market by campus area",
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Median days on market (days)") }, y: { reverse: true, ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Median days on market (days)") }, y: { reverse: true, ticks: { autoSkip: false, callback: (_value, index) => wrapChartLabel(q5ChartRows[index]?.campus || "") } } },
     tooltip: { label: context => `${formatNumber(context.raw)} days` }
   });
 
@@ -948,12 +1021,77 @@ function renderFixedQuestions(rows, cities, campuses) {
   });
   drawChart("q6-chart", "bar", {
     labels: q6ChartRows.map(item => item.campus),
-    datasets: [{ label: "Annual tax burden (%)", data: q6ChartRows.map(item => item.burden), backgroundColor: chartColor(3) }]
+    datasets: [{
+      label: "Annual tax burden (%)",
+      data: q6ChartRows.map(item => item.burden),
+      backgroundColor: q6ChartRows.map(item => sameNumber(item.burden, highestTax)
+        ? chartAccents.negative
+        : sameNumber(item.burden, lowestTax) ? chartAccents.positive : chartColor(3)),
+      borderRadius: 4
+    }]
   }, {
     title: "Annual property tax as a share of sale prices",
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Annual taxes / sale prices (%)", value => `${value}%`) }, y: { reverse: true, ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Annual taxes / sale prices (%)", value => `${value}%`) }, y: { reverse: true, ticks: { autoSkip: false, callback: (_value, index) => wrapChartLabel(q6ChartRows[index]?.campus || "") } } },
     tooltip: { label: context => `${formatPercent(context.raw)} tax burden` }
+  });
+
+  renderInsights(rows, q1, changed);
+}
+
+function renderInsights(rows, q1, changed) {
+  const allPrices = rows.map(row => row.sale_price).filter(value => value !== null);
+  const validPrices = rows.filter(hasValidPrice).map(row => row.sale_price);
+  const excludedPrices = allPrices.filter(value => value < PRICE_MIN || value > PRICE_MAX);
+  const allMean = mean(allPrices);
+  const validMean = mean(validPrices);
+  const allMedian = median(allPrices);
+  const validMedian = median(validPrices);
+  const meanDifference = allMean - validMean;
+  const meanChange = meanDifference / allMean * 100;
+  const highestPrice = allPrices.length ? Math.max(...allPrices) : null;
+  const underLimit = allPrices.filter(value => value < PRICE_MIN).length;
+  const underThousand = allPrices.filter(value => value < 1000).length;
+  const overLimit = allPrices.filter(value => value > PRICE_MAX).length;
+  const excludedTotal = excludedPrices.reduce((total, value) => total + value, 0);
+  const winner = q1[0];
+
+  setAnswer("insight-under-limit", underLimit.toLocaleString("en-US"));
+  setAnswer("insight-under-thousand", underThousand.toLocaleString("en-US"));
+  setAnswer("insight-over-limit", overLimit.toLocaleString("en-US"));
+  setAnswer("insight-maximum-all", formatPrice(highestPrice));
+  setAnswer("insight-excluded-count", excludedPrices.length.toLocaleString("en-US"));
+  setAnswer("insight-record-count", allPrices.length.toLocaleString("en-US"));
+  setAnswer("insight-mean-all", formatPrice(allMean));
+  setAnswer("insight-mean-valid", formatPrice(validMean));
+  setAnswer("insight-mean-delta", formatPrice(meanDifference));
+  setAnswer("insight-mean-change", formatPercent(meanChange));
+  setAnswer("insight-excluded-total", formatPrice(excludedTotal));
+  setAnswer("insight-median-all", formatPrice(allMedian));
+  setAnswer("insight-q1-city", winner?.city ?? "Not available");
+  setAnswer("insight-q1-median", formatPrice(winner?.median ?? null));
+  setAnswer("insight-rank-moves", changed.length.toLocaleString("en-US"));
+
+  setTable("insight-quality-table", [
+    { cells: ["Sales included", allPrices.length.toLocaleString("en-US"), validPrices.length.toLocaleString("en-US")] },
+    { cells: ["Mean sale price (USD)", formatPrice(allMean), formatPrice(validMean)] },
+    { cells: ["Median sale price (USD)", formatPrice(allMedian), formatPrice(validMedian)] },
+    { cells: ["Highest sale price (USD)", formatPrice(highestPrice), formatPrice(validPrices.length ? Math.max(...validPrices) : null)] },
+    { cells: ["Outside valid range", excludedPrices.length.toLocaleString("en-US"), "0"] }
+  ]);
+  drawChart("insight-quality-chart", "bar", {
+    labels: ["Mean sale price", "Median sale price"],
+    datasets: [
+      { label: "All recorded prices", data: [allMean, allMedian], backgroundColor: chartAccents.quality, borderRadius: 4 },
+      { label: "Valid-price records", data: [validMean, validMedian], backgroundColor: chartAccents.winner, borderRadius: 4 }
+    ]
+  }, {
+    title: "Mean and median sale price by price scope",
+    scales: {
+      x: { ticks: { autoSkip: false, maxRotation: 0 } },
+      y: { ...valueAxis("Price statistic (USD)", formatCompactPrice) }
+    },
+    tooltip: { label: context => `${context.dataset.label}: ${formatPrice(context.raw)}` }
   });
 }
 
@@ -1017,11 +1155,16 @@ function updateQ7(rows) {
   })));
   drawChart("q7-chart", "bar", {
     labels: results.map(item => item.city),
-    datasets: [{ label: "Median sale price (USD)", data: results.map(item => item.median), backgroundColor: results.map(item => item.median === lowest ? "#4d916b" : chartColor(0)) }]
+    datasets: [{
+      label: "Median sale price (USD)",
+      data: results.map(item => item.median),
+      backgroundColor: results.map(item => item.median === lowest ? chartAccents.positive : chartColor(0)),
+      borderRadius: 4
+    }]
   }, {
     title: `Median sale price by city (${selectedBeds} bedrooms)`,
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Median sale price (USD)", value => formatCompactPrice(value)) }, y: { reverse: true, ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Median sale price (USD)", value => formatCompactPrice(value)) }, y: { reverse: true, ticks: { autoSkip: false, callback: (_value, index) => wrapChartLabel(results[index]?.city || "") } } },
     tooltip: { label: context => `Median: ${formatPrice(context.raw)}` }
   });
   persistDashboardState();
@@ -1054,11 +1197,16 @@ function updateQ8(rows) {
   })));
   drawChart("q8-chart", "bar", {
     labels: results.map(item => item.city),
-    datasets: [{ label: "Median days on market (days)", data: results.map(item => item.median), backgroundColor: results.map(item => item.median === shortest ? "#4d916b" : chartColor(2)) }]
+    datasets: [{
+      label: "Median days on market (days)",
+      data: results.map(item => item.median),
+      backgroundColor: results.map(item => item.median === shortest ? chartAccents.positive : chartColor(2)),
+      borderRadius: 4
+    }]
   }, {
     title: "Median days on market by city in selected price range",
     indexAxis: "y",
-    scales: { x: { ...valueAxis("Median days on market (days)") }, y: { ticks: { autoSkip: false } } },
+    scales: { x: { ...valueAxis("Median days on market (days)") }, y: { ticks: { autoSkip: false, callback: (_value, index) => wrapChartLabel(results[index]?.city || "") } } },
     tooltip: { label: context => `${formatNumber(context.raw)} days` }
   });
   persistDashboardState();
@@ -1085,7 +1233,19 @@ function updateQ9(rows) {
   })));
   drawChart("q9-chart", "line", {
     labels: MONTHS,
-    datasets: [{ label: "Sales (count)", data: counts, borderColor: chartColor(0), backgroundColor: "rgb(23 107 135 / 15%)", fill: true, tension: 0.2 }]
+    datasets: [{
+      label: "Sales (count)",
+      data: counts,
+      borderColor: chartColor(0),
+      backgroundColor: "rgb(23 107 135 / 15%)",
+      pointBackgroundColor: counts.map(count => highest > 0 && count === highest ? chartAccents.winner : chartColor(0)),
+      pointBorderColor: counts.map(count => highest > 0 && count === highest ? chartAccents.winner : chartColor(0)),
+      pointRadius: counts.map(count => highest > 0 && count === highest ? 7 : 4),
+      pointHoverRadius: 9,
+      borderWidth: 3,
+      fill: true,
+      tension: 0.2
+    }]
   }, {
     title: `Monthly sales in ${city} (${year}; all recorded sale prices)`,
     scales: { x: { title: { display: true, text: "Month" } }, y: { ...valueAxis("Sales count (sales)") } },

@@ -240,6 +240,65 @@ async function main() {
   assertEqual(document.getElementById("explore-sales-count").textContent, validPriceCount.toLocaleString("en-US"), "Explore defaults use valid sale prices only");
   assertEqual(mockMarkers.length, 18, "Map has one median-coordinate marker per city");
   assertEqual(document.getElementById("q9-table").children.length, 12, "Q9 retains all twelve months");
+  assertEqual(document.getElementById("insight-excluded-count").textContent, "71", "P1 computes the out-of-range record count from source data");
+  assertEqual(document.getElementById("insight-mean-all").textContent, "$509,380.43", "P1 computes the all-row mean");
+  assertEqual(document.getElementById("insight-mean-valid").textContent, "$500,972.19", "P1 computes the valid-price mean");
+  assertEqual(document.getElementById("insight-median-all").textContent, "$410,000.00", "P1 computes the all-row median");
+  assertEqual(document.getElementById("insight-rank-moves").textContent, "3", "P1 derives rank changes from Q3 results");
+  assertEqual(elements.get("insight-quality-table").children.length, 5, "P1 comparison table includes scope, mean, median, maximum, and excluded-count rows");
+  const q1Chart = window.renderedCharts.get("q1-chart");
+  assertEqual(q1Chart.data.datasets[0].backgroundColor[0], "#b87333", "Q1 leader is distinctly accented");
+  assertEqual(q1Chart.data.datasets[0].backgroundColor.filter(color => color === "#b87333").length,
+    q1Chart.data.datasets[0].data.filter(value => value === Math.max(...q1Chart.data.datasets[0].data)).length,
+    "Q1 accents every tied winner");
+  const q2Chart = window.renderedCharts.get("q2-chart");
+  assertEqual(q2Chart.data.datasets[0].backgroundColor[0], "#b87333", "Q2 largest-gap city is distinctly accented");
+  const q2GapValues = q2Chart.data.datasets[0].data.map(point => (point.y - point.x) / point.x);
+  assertEqual(q2Chart.data.datasets[0].backgroundColor.filter(color => color === "#b87333").length,
+    q2GapValues.filter(value => value === Math.max(...q2GapValues)).length,
+    "Q2 accents every tied largest gap");
+  const q3Chart = window.renderedCharts.get("q3-chart");
+  assertEqual(q3Chart.data.datasets.length, 1, "Q3 uses the rank-change visualization rather than paired ranks");
+  assert(q3Chart.data.datasets[0].data.includes(-1) && q3Chart.data.datasets[0].data.includes(2), "Q3 chart shows both rank gains and declines");
+  assert(new Set(q3Chart.data.datasets[0].backgroundColor).size >= 3, "Q3 chart distinguishes gain, no-change, and decline colors");
+  assert(q3Chart.options.scales.x.ticks.callback(-1).includes("1"), "Q3 axis labels rank movements");
+  const q4Chart = window.renderedCharts.get("q4-chart");
+  const q4Maximum = Math.max(...q4Chart.data.datasets[0].data.filter(Number.isFinite));
+  assertEqual(q4Chart.data.datasets[0].backgroundColor.filter(color => color === "#b87333").length,
+    q4Chart.data.datasets[0].data.filter(value => value === q4Maximum).length,
+    "Q4 accents every tied maximum increase");
+  const q5Chart = window.renderedCharts.get("q5-chart");
+  assert(q5Chart.data.datasets[0].backgroundColor.includes("#477f64") && q5Chart.data.datasets[0].backgroundColor.includes("#bb6863"), "Q5 distinguishes all fastest and slowest campuses");
+  assertEqual(q5Chart.data.datasets[0].backgroundColor.filter(color => color === "#477f64").length,
+    q5Chart.data.datasets[0].data.filter(value => value === Math.min(...q5Chart.data.datasets[0].data)).length,
+    "Q5 accents every fastest campus tie");
+  assertEqual(q5Chart.data.datasets[0].backgroundColor.filter(color => color === "#bb6863").length,
+    q5Chart.data.datasets[0].data.filter(value => value === Math.max(...q5Chart.data.datasets[0].data)).length,
+    "Q5 accents every slowest campus tie");
+  const q6Chart = window.renderedCharts.get("q6-chart");
+  assert(q6Chart.data.datasets[0].backgroundColor.includes("#bb6863") && q6Chart.data.datasets[0].backgroundColor.includes("#477f64"), "Q6 distinguishes highest and lowest tax burdens");
+  assertEqual(q6Chart.data.datasets[0].backgroundColor.filter(color => color === "#bb6863").length,
+    q6Chart.data.datasets[0].data.filter(value => value === Math.max(...q6Chart.data.datasets[0].data)).length,
+    "Q6 accents every highest-tax tie");
+  assertEqual(q6Chart.data.datasets[0].backgroundColor.filter(color => color === "#477f64").length,
+    q6Chart.data.datasets[0].data.filter(value => value === Math.min(...q6Chart.data.datasets[0].data)).length,
+    "Q6 accents every lowest-tax tie");
+  const insightChart = window.renderedCharts.get("insight-quality-chart");
+  assertEqual(insightChart.data.datasets[0].data.length, 2, "P1 chart compares mean and median in each price scope");
+  assertEqual(insightChart.options.scales.y.title.text, "Price statistic (USD)", "P1 chart labels its price unit");
+  const q7DefaultChart = window.renderedCharts.get("q7-chart");
+  assertEqual(q7DefaultChart.data.datasets[0].backgroundColor.filter(color => color === "#477f64").length,
+    q7DefaultChart.data.datasets[0].data.filter(value => value === Math.min(...q7DefaultChart.data.datasets[0].data)).length,
+    "Q7 accents every city tied for the lowest median");
+  const q8DefaultChart = window.renderedCharts.get("q8-chart");
+  assertEqual(q8DefaultChart.data.datasets[0].backgroundColor.filter(color => color === "#477f64").length,
+    q8DefaultChart.data.datasets[0].data.filter(value => value === Math.min(...q8DefaultChart.data.datasets[0].data)).length,
+    "Q8 accents every city tied for the shortest median");
+  const q9DefaultChart = window.renderedCharts.get("q9-chart");
+  const q9TopMonthCount = Math.max(...q9DefaultChart.data.datasets[0].data);
+  assertEqual(q9DefaultChart.data.datasets[0].pointBackgroundColor.filter(color => color === "#b87333").length,
+    q9DefaultChart.data.datasets[0].data.filter(value => value === q9TopMonthCount).length,
+    "Q9 accents every busiest-month tie");
 
   const fixedSnapshot = ["q1-answer", "q2-answer", "q3-answer", "q4-answer", "q5-answer", "q6-answer"]
     .map(id => document.getElementById(id).textContent);
@@ -268,6 +327,8 @@ async function main() {
   assert(document.getElementById("explore-location").value.startsWith("city:"), "Map click selects its city");
   const mapCityCount = document.getElementById("explore-sales-count").textContent;
   assert(Number(mapCityCount.replaceAll(",", "")) > 0, "Map selection updates key metrics");
+  assertEqual(window.renderedCharts.get("explore-city-chart").data.labels.length, 1, "Map selection filters the related chart");
+  assertEqual(elements.get("explore-results-table").children.length, 1, "Map selection filters the related results table");
 
   change("explore-location", "all");
   change("explore-price-min", "123456", "input");
@@ -295,11 +356,19 @@ async function main() {
   change("compare-location-a", "city:Davis, CA");
   change("compare-location-b", "city:Gainesville, FL");
   assertEqual(document.getElementById("comparison-results").children.length, 2, "Comparison renders two locations");
+  const comparisonCards = document.getElementById("comparison-results").children;
+  assertEqual(comparisonCards[0].children[0].textContent, "Davis, CA", "First comparison identifies its selected city");
+  assertEqual(comparisonCards[1].children[0].textContent, "Gainesville, FL", "Second comparison identifies its selected city");
+  assert(comparisonCards.every(card => card.children[1].textContent !== "No matching sales" && /matching sales/.test(card.children[2].textContent)), "Both comparison cards show a median and sales count");
 
   sortButtons.find(button => button.dataset.sort === "count").dispatch("click");
   assertEqual(sortHeaders[1].attributes["aria-sort"], "ascending", "Sortable table exposes ascending direction");
+  const countsAscending = elements.get("explore-results-table").children.map(row => Number(row.children[1].textContent.replaceAll(",", "")));
+  assert.deepEqual(countsAscending, [...countsAscending].sort((a, b) => a - b), "Sortable table orders results ascending");
   sortButtons.find(button => button.dataset.sort === "count").dispatch("click");
   assertEqual(sortHeaders[1].attributes["aria-sort"], "descending", "Sortable table toggles descending direction");
+  const countsDescending = elements.get("explore-results-table").children.map(row => Number(row.children[1].textContent.replaceAll(",", "")));
+  assert.deepEqual(countsDescending, [...countsDescending].sort((a, b) => b - a), "Sortable table orders results descending");
 
   change("theme-toggle", "", "click");
   assertEqual(document.body.dataset.theme, "dark", "Theme toggle enters dark mode");

@@ -28,6 +28,7 @@
       <a href="#explore">Explore</a>
       <a href="#q1">Q1</a><a href="#q2">Q2</a><a href="#q3">Q3</a><a href="#q4">Q4</a><a href="#q5">Q5</a>
       <a href="#q6">Q6</a><a href="#q7">Q7</a><a href="#q8">Q8</a><a href="#q9">Q9</a><a href="#q10">Q10</a>
+      <a href="#insights">Insights</a>
       <a href="#methods">Methods</a>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Use dark mode</button>
     </nav>
@@ -126,6 +127,7 @@
       <div class="question-heading"><span class="question-number">Q1</span><div><h2 id="q1-title">Which city has the highest median sale price?</h2><p>All cities are shown; valid sale prices only.</p></div></div>
       <p class="answer" id="q1-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q1-chart" role="img" aria-label="Median sale price by city"></canvas></div>
+      <div class="chart-key" aria-label="Chart highlight"><span><i class="key-winner"></i>Highest median, including ties</span></div>
       <details class="data-details"><summary>Show all city results</summary><div class="table-wrap"><table><caption>Median sale price and included sale count by city</caption><thead><tr><th>City, state</th><th>Sales</th><th>Median sale price (USD)</th></tr></thead><tbody id="q1-table"></tbody></table></div></details>
     </section>
 
@@ -133,13 +135,15 @@
       <div class="question-heading"><span class="question-number">Q2</span><div><h2 id="q2-title">Where is mean sale price furthest above the median?</h2><p>All rows are used, including prices outside the valid-price range.</p></div></div>
       <p class="answer" id="q2-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q2-chart" role="img" aria-label="Mean and median sale price by city"></canvas></div>
+      <div class="chart-key" aria-label="Chart highlight"><span><i class="key-winner"></i>Largest mean–median gap, including ties</span></div>
       <details class="data-details"><summary>Show all city results</summary><div class="table-wrap"><table><caption>Mean, median, and mean-minus-median gap by city</caption><thead><tr><th>City, state</th><th>Mean sale price (USD)</th><th>Median sale price (USD)</th><th>Gap above median</th></tr></thead><tbody id="q2-table"></tbody></table></div></details>
     </section>
 
     <section class="question" id="q3" aria-labelledby="q3-title">
-      <div class="question-heading"><span class="question-number">Q3</span><div><h2 id="q3-title">How do city mean-price rankings change?</h2><p>Rank 1 is the highest mean; tied means share a rank. Rank change is valid-price rank minus all-row rank.</p></div></div>
+      <div class="question-heading"><span class="question-number">Q3</span><div><h2 id="q3-title">How do city mean-price rankings change?</h2><p>Rank 1 is the highest mean; tied means share a rank. Bars show valid-price rank minus all-row rank: negative is an improved rank, positive is a lower rank.</p></div></div>
       <p class="answer" id="q3-answer" aria-live="polite"></p>
-      <div class="visual"><canvas id="q3-chart" role="img" aria-label="City ranking by mean sale price with all rows and valid prices"></canvas></div>
+      <div class="visual"><canvas id="q3-chart" role="img" aria-label="City mean-price rank change: negative values improve rank, positive values lower rank"></canvas></div>
+      <div class="chart-key" aria-label="Rank change legend"><span><i class="key-improved"></i>Improved rank</span><span><i class="key-unchanged"></i>No change</span><span><i class="key-lower"></i>Lower rank</span></div>
       <details class="data-details"><summary>Show all city ranks and means</summary><div class="table-wrap"><table><caption>Every city ranked using all rows and valid sale prices</caption><thead><tr><th>City, state</th><th>All-row rank</th><th>Valid-price rank</th><th>Rank change</th><th>All-row mean (USD)</th><th>Valid-price mean (USD)</th></tr></thead><tbody id="q3-table"></tbody></table></div></details>
     </section>
 
@@ -147,6 +151,7 @@
       <div class="question-heading"><span class="question-number">Q4</span><div><h2 id="q4-title">How did median sale prices change by campus area?</h2><p>Percentage change from 2024 to 2025 using valid sale prices and sale dates.</p></div></div>
       <p class="answer" id="q4-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q4-chart" role="img" aria-label="Percentage change in median sale price from 2024 to 2025 by campus area"></canvas></div>
+      <div class="chart-key" aria-label="Chart highlights"><span><i class="key-winner"></i>Largest increase, including ties</span><span><i class="key-lower"></i>Decrease</span></div>
       <details class="data-details"><summary>Show all campus-area results</summary><div class="table-wrap"><table><caption>Annual medians and percentage change by campus area</caption><thead><tr><th>Campus area</th><th>2024 median (USD)</th><th>2025 median (USD)</th><th>Change</th><th>2024 sales</th><th>2025 sales</th></tr></thead><tbody id="q4-table"></tbody></table></div></details>
     </section>
 
@@ -154,6 +159,7 @@
       <div class="question-heading"><span class="question-number">Q5</span><div><h2 id="q5-title">Where do listed homes go under contract fastest?</h2><p>Days on market is contract date minus list date; both dates and a valid sale price are required.</p></div></div>
       <p class="answer" id="q5-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q5-chart" role="img" aria-label="Median days on market by campus area"></canvas></div>
+      <div class="chart-key" aria-label="Chart highlights"><span><i class="key-improved"></i>Fastest, including ties</span><span><i class="key-lower"></i>Slowest, including ties</span></div>
       <details class="data-details"><summary>Show all campus-area results</summary><div class="table-wrap"><table><caption>Median days on market and included sales by campus area</caption><thead><tr><th>Campus area</th><th>Sales with both dates</th><th>Median days on market</th></tr></thead><tbody id="q5-table"></tbody></table></div></details>
     </section>
 
@@ -161,6 +167,7 @@
       <div class="question-heading"><span class="question-number">Q6</span><div><h2 id="q6-title">Which campus areas have the highest and lowest tax burden?</h2><p>Sum of qualifying annual taxes divided by sum of corresponding valid sale prices.</p></div></div>
       <p class="answer" id="q6-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q6-chart" role="img" aria-label="Annual property taxes as a percentage of sale prices by campus area"></canvas></div>
+      <div class="chart-key" aria-label="Chart highlights"><span><i class="key-lower"></i>Highest burden, including ties</span><span><i class="key-improved"></i>Lowest burden, including ties</span></div>
       <details class="data-details"><summary>Show all campus-area results</summary><div class="table-wrap"><table><caption>Tax burden from valid prices and taxes greater than zero and less than 10% of sale price</caption><thead><tr><th>Campus area</th><th>Qualifying sales</th><th>Sum of taxes (USD)</th><th>Sum of sale prices (USD)</th><th>Tax burden</th></tr></thead><tbody id="q6-table"></tbody></table></div></details>
     </section>
 
@@ -172,6 +179,7 @@
       </div>
       <p class="answer" id="q7-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q7-chart" role="img" aria-label="Median sale price by city for selected exact bedroom count"></canvas></div>
+      <div class="chart-key" aria-label="Chart highlight"><span><i class="key-improved"></i>Lowest median, including ties</span></div>
       <details class="data-details"><summary>Show all city results</summary><div class="table-wrap"><table><caption>Median sale price and sales count by city for the selected bedroom count</caption><thead><tr><th>City, state</th><th>Sales</th><th>Median sale price (USD)</th></tr></thead><tbody id="q7-table"></tbody></table></div></details>
     </section>
 
@@ -184,6 +192,7 @@
       </div>
       <p class="answer" id="q8-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q8-chart" role="img" aria-label="Median days on market by city for selected sale price range"></canvas></div>
+      <div class="chart-key" aria-label="Chart highlight"><span><i class="key-improved"></i>Shortest median, including ties</span></div>
       <details class="data-details"><summary>Show all city results</summary><div class="table-wrap"><table><caption>Median days on market and sales count by city for the selected inclusive price range</caption><thead><tr><th>City, state</th><th>Sales with both dates</th><th>Median days on market</th></tr></thead><tbody id="q8-table"></tbody></table></div></details>
     </section>
 
@@ -197,6 +206,7 @@
       <p class="partial-year-warning" id="q9-partial-warning" role="note" hidden><strong>Partial-year coverage:</strong> 2026 data are incomplete because this dataset was collected in March 2026. A month showing 0 means no matching sale records are present in this dataset; it does not mean there were no real-world sales.</p>
       <p class="answer" id="q9-answer" aria-live="polite"></p>
       <div class="visual"><canvas id="q9-chart" role="img" aria-label="Monthly sale counts for selected city and year"></canvas></div>
+      <div class="chart-key" aria-label="Chart highlight"><span><i class="key-winner"></i>Most sales, including ties</span></div>
       <details class="data-details"><summary>Show January–December counts</summary><div class="table-wrap"><table><caption>Sales with a recorded sale date, January through December; zero means no record appears in this dataset</caption><thead><tr><th>Month</th><th>Sales</th></tr></thead><tbody id="q9-table"></tbody></table></div></details>
     </section>
 
@@ -211,6 +221,28 @@
       <p class="answer" id="q10-answer" aria-live="polite"></p>
       <div class="visual visual-histogram"><canvas id="q10-chart" role="img" aria-label="Histogram of miles to campus for matching sales"></canvas></div>
       <details class="data-details"><summary>Show selected filters and summary</summary><div class="table-wrap"><table><caption>Selected campus area, budget, and bedroom conditions</caption><thead><tr><th>Campus area</th><th>Maximum budget (USD)</th><th>Minimum bedrooms</th><th>Matching sales</th><th>Sales with distance</th><th>Median miles to campus</th></tr></thead><tbody id="q10-table"></tbody></table></div></details>
+    </section>
+
+    <section class="question insights-section" id="insights" aria-labelledby="insights-title">
+      <div class="question-heading"><span class="question-number">✦</span><div><h2 id="insights-title">Insights</h2><p>What data quality changes and analysis tools mean for these results.</p></div></div>
+      <article class="insight-response" aria-labelledby="insight-p1-title">
+        <div class="insight-heading"><span class="insight-label">P1</span><h3 id="insight-p1-title">Data quality: implausible sale prices</h3></div>
+        <p>One documented issue is that <code>sale_price</code> includes impossible extremes. The data description identifies <span id="insight-under-limit">40</span> prices below $10,000 (<span id="insight-under-thousand">4</span> below $1,000, including a $0 sale) and <span id="insight-over-limit">31</span> above $5,000,000, as high as <span id="insight-maximum-all">$81,510,000</span>. Applying the dashboard's stated valid-price rule ($10,000–$5,000,000 inclusive) to the original records removes <span id="insight-excluded-count">71</span> of <span id="insight-record-count">35,442</span> sales; no address-based deduplication is involved. The table and chart compare the same records before and after the rule. Across all rows, mean sale price is <span id="insight-mean-all">$509,380.43</span>; after filtering it is <span id="insight-mean-valid">$500,972.19</span>, a <span id="insight-mean-delta">$8,408.24</span> or <span id="insight-mean-change">1.65%</span> decline. The excluded rows contribute a net <span id="insight-excluded-total">$333,574,039</span>, showing why a small number of extreme prices can pull an arithmetic average upward. The median is <span id="insight-median-all">$410,000</span> under both scopes, and <span id="insight-q1-city">Davis, CA</span> remains the highest city median at <span id="insight-q1-median">$889,000</span>. The filter changes some average-based city rankings: <span id="insight-rank-moves">3</span> cities move, and Q3 reports each shift, but the overall median and Q1 winner stay the same. These are impacts of a disclosed analytical rule, not proof of which underlying source records are incorrect; source values are reported, not county-verified. Showing counts and both scopes makes the effect auditable instead of silently treating outliers as ordinary transactions.</p>
+        <div class="insight-chart-grid">
+          <div class="visual insight-visual"><canvas id="insight-quality-chart" role="img" aria-label="Mean and median sale prices before and after applying the valid-price rule"></canvas></div>
+          <div class="table-wrap">
+            <table>
+              <caption>Price summary before and after the inclusive $10,000–$5,000,000 rule</caption>
+              <thead><tr><th scope="col">Measure</th><th scope="col">All recorded prices</th><th scope="col">Valid-price records</th></tr></thead>
+              <tbody id="insight-quality-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+      <article class="insight-response" aria-labelledby="insight-p2-title">
+        <div class="insight-heading"><span class="insight-label">P2</span><h3 id="insight-p2-title">GitHub Copilot cloud agent versus a Jupyter notebook</h3></div>
+        <p>Repository history documents an initial dashboard in PR #2, usability and chart improvements in PR #3, and the Explore filters, map, comparison, and URL state in PR #4. The project includes <code>scripts/verify_analysis.py</code>, which independently calculates Q1–Q10 from the source CSV, and <code>scripts/test_dashboard.js</code>, which checks interactive behavior with mocked chart and map APIs. These checks serve different purposes: Python can expose incorrect counts or medians, while the interaction harness checks that controls update the interface. Neither alone proves that external libraries, live map tiles, or the deployed page render correctly. During PR #4 testing, the first basement-filter verification failed because blank values were compared directly with the word “Unknown”; correcting the test to normalize missing values caught a mismatch between the intended four-state filter and the verifier's assumption. That is a useful example of why expected behavior and independent tests both need review. Manually using pandas or SQL in a Jupyter notebook is often better for ad hoc exploration, inspecting rows, and trying alternative definitions, but a notebook does not by itself deliver the public interactive dashboard. GitHub Copilot cloud agent can turn reviewed requirements into site code, tests, documentation, and reviewable pull requests, but its assumptions and unverified browser behavior still need human scrutiny. A sensible recommendation—not a claim about the student's personal experience—is a hybrid workflow: independently verify the statistics in pandas/SQL, use the coding agent for incremental site implementation, and review the rendered results. Student confirmation is needed if this is meant to describe a personally preferred workflow; repository history establishes agent-recorded work, not actions personally performed by the student.</p>
+      </article>
     </section>
 
     <section class="question methods-section" id="methods" aria-labelledby="methods-title">
