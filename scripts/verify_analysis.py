@@ -14,6 +14,10 @@ LOW_PRICE = Decimal("10000")
 HIGH_PRICE = Decimal("5000000")
 ZERO = Decimal("0")
 TEN_PERCENT = Decimal("0.10")
+MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
 
 
 def decimal_value(value):
@@ -164,6 +168,26 @@ def main():
     valid_rows = [row for row in rows if valid_price(row)]
     cities = sorted({city(row) for row in rows})
     campuses = sorted({row["university"] for row in rows})
+    all_prices = [row["sale_price"] for row in rows]
+    valid_prices = [row["sale_price"] for row in valid_rows]
+    excluded_prices = [price for price in all_prices if price < LOW_PRICE or price > HIGH_PRICE]
+    all_price_mean = sum(all_prices) / len(all_prices)
+    valid_price_mean = sum(valid_prices) / len(valid_prices)
+    all_price_median = median(all_prices)
+    valid_price_median = median(valid_prices)
+    under_limit = sum(price < LOW_PRICE for price in all_prices)
+    under_thousand = sum(price < Decimal("1000") for price in all_prices)
+    over_limit = sum(price > HIGH_PRICE for price in all_prices)
+    excluded_price_total = sum(excluded_prices, ZERO)
+    mean_reduction = all_price_mean - valid_price_mean
+    mean_reduction_percent = mean_reduction / all_price_mean * 100
+    assert len(rows) == 35442 and len(valid_rows) == 35371
+    assert len(excluded_prices) == 71
+    assert under_limit == 40 and under_thousand == 4 and over_limit == 31
+    assert sum(price == ZERO for price in all_prices) == 1
+    assert max(all_prices) == Decimal("81510000")
+    assert all_price_median == valid_price_median == Decimal("410000")
+    assert excluded_price_total == Decimal("333574039")
 
     q1_groups = defaultdict(list)
     for row in valid_rows:
@@ -189,6 +213,11 @@ def main():
         name: valid_ranks[name] - all_ranks[name]
         for name in all_ranks.keys() & valid_ranks.keys()
         if valid_ranks[name] != all_ranks[name]
+    }
+    assert rank_changes == {
+        "Athens, GA": 2,
+        "Madison, WI": -1,
+        "State College, PA": -1,
     }
 
     q4_values = {}
@@ -237,9 +266,31 @@ def main():
 
     print(f"Loaded {len(rows):,} rows, {len(valid_rows):,} valid-price rows, {len(cities)} cities, and {len(campuses)} campus areas.")
     print(f"Q1: {', '.join(q1_winners)} at {show_price(q1_max)}.")
-    print(f"Q2: {', '.join(q2_winners)}; mean-minus-median gap is {q2_max * 100:.2f}% of the median.")
-    print(f"Q3: {len(rank_changes)} cities change rank; {len(cities) - len(rank_changes)} do not.")
-    print(f"Q4: decreases in {', '.join(decreasing_areas) if decreasing_areas else 'none'}.")
+    print(
+        f"Price quality: {len(excluded_prices)} excluded ({under_limit} below $10,000; "
+        f"{under_thousand} below $1,000; {over_limit} above $5,000,000). "
+        f"Mean {show_price(all_price_mean)} → {show_price(valid_price_mean)} "
+        f"(-{show_price(mean_reduction)}, {mean_reduction_percent:.2f}%); "
+        f"median {show_price(all_price_median)} → {show_price(valid_price_median)}; "
+        f"excluded net total {show_price(excluded_price_total)}."
+    )
+    q2_example = q2[q2_winners[0]]
+    print(
+        f"Q2: {', '.join(q2_winners)}; mean {show_price(q2_example[0])}, "
+        f"median {show_price(q2_example[1])}, gap {q2_max * 100:.2f}%."
+    )
+    print(f"Q3: {len(rank_changes)} cities change rank: {dict(sorted(rank_changes.items()))}.")
+    q4_increases = [
+        (campus, values[2])
+        for campus, values in q4_values.items()
+        if values[2] is not None and values[2] > 0
+    ]
+    largest_increase = max((value for _, value in q4_increases), default=None)
+    increase_areas = sorted(campus for campus, value in q4_increases if value == largest_increase)
+    print(
+        f"Q4: largest increase {largest_increase:.2f}% "
+        f"({', '.join(increase_areas)}); decreases in {', '.join(decreasing_areas) if decreasing_areas else 'none'}."
+    )
     print(f"Q5: fastest {fastest} days ({', '.join(fastest_areas)}); slowest {slowest} days ({', '.join(slowest_areas)}).")
     tax_burdens = [value for value, count in q6_values.values() if count]
     highest_burden = max(tax_burdens)
@@ -285,7 +336,7 @@ def main():
         assert len(monthly) == 12 and sum(monthly) > 0
         highest = max(monthly)
         winners = [month for month, count in enumerate(monthly, start=1) if count == highest]
-        print(f"Q9 ({selected_city}, {selected_year}): {sum(monthly)} sales; busiest month(s) {winners} at {highest}.")
+        print(f"Q9 ({selected_city}, {selected_year}): {sum(monthly)} sales; busiest month(s) {', '.join(MONTHS[month - 1] for month in winners)} at {highest}.")
 
     campus_row = next(row for row in valid_rows if row["miles_to_campus"] is not None)
     endpoint = q10(rows, campus_row["university"], campus_row["sale_price"], campus_row["beds"])

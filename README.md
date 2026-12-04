@@ -18,6 +18,12 @@ Explore also provides a two-location comparison, sortable city results, and shar
 
 The **Data & methods** section documents price scope, city and campus definitions, days on market, missing values, the map's coordinate method, and the dataset citation.
 
+## Insights and visualization
+
+The Insights section contains two responses. P1 compares all recorded sale prices with the inclusive $10,000–$5,000,000 valid-price scope using source-computed means, medians, record counts, and maximum values in a chart and table. P2 describes this repository's coding-agent and independent-verification history alongside a pandas/SQL notebook workflow; it explicitly distinguishes agent-recorded actions from student experience and flags the personal preference for student confirmation.
+
+The third design round adds distinct, tie-aware winner accents to the relevant question charts. Q3 now plots signed rank change directly: negative means an improved rank, zero means unchanged, and positive means a lower rank. Chart typography, labels, axes, units, tooltips, spacing, and mobile chart heights have also been refined, with accent colors selected for contrast on both light and dark chart surfaces.
+
 ## Live site
 
 https://ywwang-77.github.io/Campustown-Home-Sales-Sites/
@@ -37,9 +43,9 @@ python3 scripts/verify_analysis.py
 node scripts/test_dashboard.js
 ```
 
-The Python script uses only the standard library to independently calculate Q1–Q10 and check multiple Q7–Q10 inputs, inclusive endpoints, empty results, Explore's Unknown feature values, arbitrary price bounds, and city coordinate summaries. The Node regression harness exercises the app against the original CSV with mocked browser, chart, and map APIs; it checks filter and map interactions, slider synchronization, URL restoration, comparison controls, sort indicators, theme changes, Q1–Q6 isolation, and Q7–Q10 updates.
+The Python script uses only the standard library to independently calculate Q1–Q10 and check multiple Q7–Q10 inputs, inclusive endpoints, empty results, Explore's Unknown feature values, arbitrary price bounds, city coordinate summaries, and the P1 before/after price-quality figures. The Node regression harness exercises the app against the original CSV with mocked browser, chart, and map APIs; it checks filter and map interactions, slider synchronization, URL restoration, comparison controls, sort indicators, theme changes, Q1–Q6 isolation, Q7–Q10 updates, P1 calculated metrics, and tie-aware chart highlighting. The P1 findings are based on 35,442 source records: 71 prices fall outside the rule (40 below $10,000, including four below $1,000, and 31 above $5,000,000); the all-row mean is $509,380.43 versus $500,972.19 after filtering, while the overall median remains $410,000.
 
-A Playwright viewport check confirmed no document-level horizontal overflow at 390px, 768px, and 1440px. A full browser load of the CSV and CDN-hosted libraries could not be completed in this environment: `file://` blocks the dataset fetch, external CDN requests fail DNS resolution, and permission to start a local preview server was denied. Consequently, live Leaflet tiles and the external chart/font assets were not browser-verified here.
+A Playwright viewport check confirmed no document-level horizontal overflow at 390px, 768px, and 1440px, including after adding Insights. A full browser load of the CSV and CDN-hosted libraries could not be completed in this environment: `file://` blocks the dataset fetch, external CDN requests fail DNS resolution, and permission to start a local preview server was denied. The public GitHub Pages URL is listed above and set in the repository About field, but direct live-site reachability could not be confirmed here because DNS resolution failed. Consequently, live Leaflet tiles and the external chart/font assets were not browser-verified.
 
 ## Tools and deployment
 

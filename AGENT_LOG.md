@@ -175,3 +175,56 @@ Do not merge the pull request. Wait for my review.
 
 - **Agent produced:** Started `feature/explore-required-features` from `origin/main` and added a separate Explore section with campus/city/year/bedroom/arbitrary-price filters, a distance range with synchronized sliders and numeric fields, a four-state basement filter, metrics, charts, median-coordinate city map markers, two-location comparison, sortable results, URL-persisted dashboard/filter/theme/sort state, a light/dark toggle, and a Data & methods section. Added responsive styles and the open-source DM Sans font while keeping the static Q1–Q6 calculation path and existing Q7–Q10 logic separate. Added an independent Explore verifier and a dependency-free Node DOM/map/chart interaction harness.
 - **Checked or changed:** `python3 scripts/verify_analysis.py` independently recalculated Q1–Q10 and exercised Explore city/campus/year/bedroom filters, `$123,456–$234,567` bounds, inclusive exact price/distance endpoints, Unknown/Yes/No basement values, and no-results cases. `node scripts/test_dashboard.js` passed checks for Explore filters, map-driven filtering, range synchronization, URL save/restore, two-location comparison, ascending/descending table indicators, themes and chart colors, Q1–Q6 isolation, and Q7–Q10 updates. Playwright measured document widths of 390, 768, and 1440 pixels at those respective viewport widths; none had horizontal page overflow. The first Python Unknown-value check compared blank values directly with the string `unknown`, so it failed; I corrected the independent verifier to map blanks to Unknown, matching the required UI semantics. A full real-browser dataset/map/chart load was not possible: the file URL blocks CSV fetches, external CDN requests failed DNS resolution, and permission to start a local preview server was denied. The GitHub Pages workflow and source dataset remain unchanged.
+
+## 2026-12-04: Adding Insights and third design round
+
+- **Asked:**
+
+```text
+Continue from the latest merged origin/main, including PR #4. This is the third formal improvement round after the first working dashboard.
+
+Preserve all existing working features, source datasets, deployment configuration, and correct Q1–Q10 calculations. Do not rebuild the website from scratch.
+
+Complete the following tasks:
+
+1. Add an Insights section with two separately labeled responses of 150–300 words each.
+
+P1 — Data quality:
+- Select a documented data-quality issue from the “Five things that will bite you” section of docs/data_description_sheet.md.
+- Quantify its actual impact using the source dataset.
+- Compare numerical results before and after applying the relevant data-quality rule.
+- Include at least one supporting chart or table.
+- Ensure all reported numbers are independently verified.
+
+P2 — Working with a coding agent:
+- Compare using GitHub Copilot cloud agent with performing the analysis manually using pandas or SQL in a Jupyter notebook.
+- Use specific examples from the actual project history, including independent Python verification, iterative pull requests, interactive dashboard development, and the basement-filter mismatch discovered during testing.
+- Explain the advantages, limitations, and preferred workflow.
+- Do not invent personal experiences or claim that the student personally performed actions completed by the agent. Flag any statements that require the student's confirmation.
+
+2. Perform a third meaningful design and polish round:
+- Highlight the winning cities or campus areas in relevant charts using a distinct accent color, including all ties.
+- Improve Q3 ranking visualization so rank changes are immediately understandable.
+- Improve chart label readability, spacing, typography, and consistent number formatting.
+- Ensure chart titles, axis labels, tooltips, and legends are clear.
+- Improve dark-mode contrast and mobile usability.
+- Add Insights to the sticky navigation.
+- Preserve the existing professional visual identity.
+
+3. Conduct a final rubric-based verification:
+- Verify all ten graded questions against independent calculations.
+- Test Q7–Q10 with multiple input combinations, including boundary values and empty results.
+- Verify that Q1–Q6 remain unaffected by interactive filters.
+- Verify all ten required features in Part 3.
+- Check README accuracy, dataset citations, and the repository's live-site URL.
+- Report any browser or network tests that cannot actually be performed.
+
+4. Create a separate pull request documenting this third improvement round, the Insights section, design changes, and validation results.
+
+Provide a final rubric audit covering all five grading categories, totaling 140 points. Clearly distinguish verified requirements from unverified requirements.
+
+Do not merge the pull request. Wait for my review.
+```
+
+- **Agent produced:** Confirmed PR #4 was merged at `30000bc` and created `feature/insights-design-round3` from that updated `origin/main`. Added separately labeled P1 and P2 Insights responses, with a data-derived P1 price-scope chart/table and explicit disclosure that student preference requires confirmation. Added a tie-aware accent to the relevant Q1, Q2, Q4–Q9 charts; replaced Q3's paired-rank bars with signed rank-change bars and a gain/no-change/lower-rank legend; improved chart typography, label wrapping, spacing, and responsive heights. Updated README verification and limitations.
+- **Checked or changed:** `python3 scripts/verify_analysis.py` independently confirmed 35,442 total prices, 35,371 valid-price sales, 40 under $10,000 (4 below $1,000, including one zero), 31 over $5,000,000, all-row mean `$509,380.43`, valid-price mean `$500,972.19` (down `$8,408.24`, or 1.65%), median `$410,000` in both scopes, and `$333,574,039` total for excluded price records. It verified all Q1–Q10 outputs and Q3 rank movements (Athens +2; Madison and State College -1). `node scripts/test_dashboard.js` passed checks for data-derived P1 metrics and table/chart, every tied chart winner, Q3 signed rank values, all Q1–Q6 filter isolation, Explore and theme interactions, and Q7–Q10 input, chart, answer, and reset behavior. The HTML word-count check measured P1 at 206 words and P2 at 269 words. Playwright measured no page-level horizontal overflow at 390px, 768px, and 1440px. Review caught an initial P1 chart draft assigning a price scale to the category axis; I corrected it so price is the numeric axis and the measure labels are categorical. The public repo is confirmed and the homepage field matches the README URL; the Pages workflow for merged main had a successful run. Direct live-site and CDN/chart/map runtime checks remain unverified because outbound DNS fails and `file://` prevents CSV fetch; the attempted local preview server was denied. No source dataset or Pages workflow was edited.
