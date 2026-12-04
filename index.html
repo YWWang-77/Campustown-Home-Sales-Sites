@@ -4,10 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Ten data-driven views of home sales in college towns across the United States.">
-  <title>College-town home sales | Part 2</title>
+  <title>College-town home sales | Explore the data</title>
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -20,8 +25,11 @@
 
     <nav class="question-nav" aria-label="Question navigation">
       <a class="nav-home" href="#top">Overview</a>
+      <a href="#explore">Explore</a>
       <a href="#q1">Q1</a><a href="#q2">Q2</a><a href="#q3">Q3</a><a href="#q4">Q4</a><a href="#q5">Q5</a>
       <a href="#q6">Q6</a><a href="#q7">Q7</a><a href="#q8">Q8</a><a href="#q9">Q9</a><a href="#q10">Q10</a>
+      <a href="#methods">Methods</a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Use dark mode</button>
     </nav>
 
     <section class="overview" id="top" aria-labelledby="overview-title">
@@ -42,6 +50,77 @@
       <p>Unless a question says otherwise, sale prices from $10,000 through $5,000,000 are included. City means city and state together; campus area means the <code>university</code> field. Blank values are excluded from calculations that need them, and repeated street addresses remain separate sales keyed by listing ID.</p>
     </aside>
     <p id="load-status" class="load-status" role="status">Loading the sales dataset and charts…</p>
+
+    <section class="question explore-section" id="explore" aria-labelledby="explore-title">
+      <div class="question-heading">
+        <span class="question-number">↗</span>
+        <div><h2 id="explore-title">Explore filtered sales</h2><p>Filter the dataset, select a location on the map, compare two areas, or sort the result summary. These controls do not change Q1–Q6 or Q7–Q10.</p></div>
+      </div>
+      <div class="explore-controls controls" aria-label="Explore filters">
+        <label for="explore-location">Campus area or city<select id="explore-location"><option value="all">All locations</option></select></label>
+        <label for="explore-year">Sale year<select id="explore-year"><option value="all">All years</option></select></label>
+        <label for="explore-beds">Exact bedrooms<select id="explore-beds"><option value="all">Any</option></select></label>
+        <label for="explore-price-min">Minimum sale price (USD)<input id="explore-price-min" type="number" min="0" step="any" value="10000"></label>
+        <label for="explore-price-max">Maximum sale price (USD)<input id="explore-price-max" type="number" min="0" step="any" value="5000000"></label>
+        <label for="explore-basement">Basement reported<select id="explore-basement"><option value="any">Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option></select></label>
+        <fieldset class="distance-filter">
+          <legend>Distance from campus (miles)</legend>
+          <div class="distance-range" aria-label="Inclusive distance range">
+            <input id="distance-min-range" type="range" min="0" max="15.1" step="0.1" value="0" aria-label="Minimum distance in miles">
+            <input id="distance-max-range" type="range" min="0" max="15.1" step="0.1" value="15.1" aria-label="Maximum distance in miles">
+          </div>
+          <div class="distance-number-inputs">
+            <label for="distance-min">Min<input id="distance-min" type="number" min="0" max="15.1" step="0.1" value="0"></label>
+            <label for="distance-max">Max<input id="distance-max" type="number" min="0" max="15.1" step="0.1" value="15.1"></label>
+          </div>
+        </fieldset>
+        <button class="reset-button" id="explore-reset" type="button">Reset Explore</button>
+      </div>
+      <p class="explore-status" id="explore-status" role="status" aria-live="polite"></p>
+      <div class="explore-metrics" aria-label="Filtered key numbers">
+        <article class="overview-card"><span>Matching sales</span><strong id="explore-sales-count">—</strong><small>valid sale prices only</small></article>
+        <article class="overview-card"><span>Median sale price</span><strong id="explore-median-price">—</strong><small>USD · matching sales</small></article>
+        <article class="overview-card"><span>Median distance</span><strong id="explore-median-distance">—</strong><small>miles from campus</small></article>
+      </div>
+      <div class="explore-map-layout">
+        <section class="explore-panel" aria-labelledby="explore-map-title">
+          <h3 id="explore-map-title">Choose a city on the map</h3>
+          <p>Markers use median sale coordinates from the source records. Select a marker to filter the results.</p>
+          <div id="sales-map" role="region" aria-label="Map of cities with sales in the dataset"></div>
+          <p class="map-attribution">Map tiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. City points use median property coordinates.</p>
+          <p id="map-status" class="map-status" role="status"></p>
+        </section>
+        <section class="explore-panel" aria-labelledby="explore-chart-title">
+          <h3 id="explore-chart-title">Filtered sales by city</h3>
+          <div class="visual explore-visual"><canvas id="explore-city-chart" role="img" aria-label="Filtered median sale price by city"></canvas></div>
+          <h3>Filtered sales by year</h3>
+          <div class="visual explore-visual explore-visual-short"><canvas id="explore-year-chart" role="img" aria-label="Filtered number of sales by year"></canvas></div>
+        </section>
+      </div>
+      <section class="comparison-panel" aria-labelledby="comparison-title">
+        <div class="section-subheading"><div><h3 id="comparison-title">Compare two locations</h3><p>Both locations use the current filters except the single-location selector above.</p></div></div>
+        <div class="comparison-controls controls">
+          <label for="compare-location-a">First location<select id="compare-location-a"></select></label>
+          <label for="compare-location-b">Second location<select id="compare-location-b"></select></label>
+        </div>
+        <div class="comparison-results" id="comparison-results" aria-live="polite"></div>
+      </section>
+      <section class="results-panel" aria-labelledby="results-title">
+        <div class="section-subheading"><div><h3 id="results-title">City results</h3><p>Choose a column header to sort ascending or descending.</p></div></div>
+        <div class="table-wrap">
+          <table class="sortable-table">
+            <caption>Sales and medians for the currently filtered dataset</caption>
+            <thead><tr>
+              <th scope="col" aria-sort="ascending"><button type="button" data-sort="city">City <span aria-hidden="true">↑</span></button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="count">Sales <span aria-hidden="true">↕</span></button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="median">Median sale price <span aria-hidden="true">↕</span></button></th>
+              <th scope="col" aria-sort="none"><button type="button" data-sort="distance">Median miles <span aria-hidden="true">↕</span></button></th>
+            </tr></thead>
+            <tbody id="explore-results-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
 
     <section class="question" id="q1" aria-labelledby="q1-title">
       <div class="question-heading"><span class="question-number">Q1</span><div><h2 id="q1-title">Which city has the highest median sale price?</h2><p>All cities are shown; valid sale prices only.</p></div></div>
@@ -132,6 +211,16 @@
       <p class="answer" id="q10-answer" aria-live="polite"></p>
       <div class="visual visual-histogram"><canvas id="q10-chart" role="img" aria-label="Histogram of miles to campus for matching sales"></canvas></div>
       <details class="data-details"><summary>Show selected filters and summary</summary><div class="table-wrap"><table><caption>Selected campus area, budget, and bedroom conditions</caption><thead><tr><th>Campus area</th><th>Maximum budget (USD)</th><th>Minimum bedrooms</th><th>Matching sales</th><th>Sales with distance</th><th>Median miles to campus</th></tr></thead><tbody id="q10-table"></tbody></table></div></details>
+    </section>
+
+    <section class="question methods-section" id="methods" aria-labelledby="methods-title">
+      <div class="question-heading"><span class="question-number">i</span><div><h2 id="methods-title">Data &amp; methods</h2><p>Definitions and limitations that apply across the dashboard.</p></div></div>
+      <div class="methods-grid">
+        <article><h3>Price scope</h3><p>Unless a question states otherwise, analyses include sale prices from $10,000 through $5,000,000, inclusive. Q2 and Q9 use all applicable rows without this restriction. Q3 presents both scopes. Q7, Q8, Q10, and Explore apply the valid-price rule.</p></article>
+        <article><h3>Dates and campus areas</h3><p>City means city and state together; campus area means the <code>university</code> column. Days on market is the calendar-day difference <code>contract_date - list_date</code> and requires both dates. Sale year and month come from <code>sale_date</code>.</p></article>
+        <article><h3>Missing values and records</h3><p>Missing values are excluded from calculations that need them and are never treated as zero. In Explore, a blank basement field is Unknown. Repeated street addresses remain separate sales; <code>listing_id</code> identifies each record.</p></article>
+        <article><h3>Geography and source</h3><p>Map points are city-level medians of the source latitude and longitude values; they are not campus landmarks or exact addresses. Source: College-town home sales dataset, version 1.0 (2026), University of Illinois-Deloitte Foundation Center for Business Emerging Technologies, collected March 2026. Values are as reported by the collection source, not independently verified against county records. See <a href="docs/data_description_sheet.md">the data description sheet</a>.</p></article>
+      </div>
     </section>
 
     <footer>

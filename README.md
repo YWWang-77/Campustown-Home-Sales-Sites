@@ -10,29 +10,40 @@ Q7–Q10 are interactive: select an exact bedroom count, an inclusive price rang
 
 The dashboard also includes sticky Q1–Q10 navigation, a data-derived key-findings overview, compact currency axes, collapsible detail tables, and an individual reset for each interactive question. Q9 warns that 2026 is partial-year data while still showing every month; zero means no matching record appears in this dataset. Q10 shows a one-mile-bin distance histogram with a median marker and the matching-sale count.
 
+## Explore
+
+The separate Explore section filters valid-price sales by city or campus area, sale year, exact bedroom count, arbitrary inclusive price bounds, inclusive miles-to-campus bounds, and basement status. Basement values are shown as Any, Yes, No, or Unknown; missing values are never recoded as No. Its map has one city marker at the median source latitude and longitude, and selecting a marker filters Explore's metrics, charts, and results.
+
+Explore also provides a two-location comparison, sortable city results, and shareable URL state for its controls, theme, sort order, and Q7–Q10 inputs. Light and dark themes apply to charts and map tiles as well as the page. A responsive layout keeps the document within mobile, tablet, and desktop viewport widths.
+
+The **Data & methods** section documents price scope, city and campus definitions, days on market, missing values, the map's coordinate method, and the dataset citation.
+
 ## Live site
 
 https://ywwang-77.github.io/Campustown-Home-Sales-Sites/
 
 ## Data notes
 
-The site reads `data/college_town_home_sales.csv` directly and does not change or deduplicate the source data. Unless a question explicitly says otherwise, a valid sale price is from $10,000 through $5,000,000, inclusive. Q2 uses all recorded sale prices; Q3 compares all rows with valid-price rows; Q9 counts every row with a sale date without a price restriction.
+The site reads `data/college_town_home_sales.csv` directly and does not change or deduplicate the source data. Unless a question explicitly says otherwise, a valid sale price is from $10,000 through $5,000,000, inclusive. Q2 uses all recorded sale prices; Q3 compares all rows with valid-price rows; Q9 counts every row with a sale date without a price restriction. Explore and Q7–Q10 apply the valid-price rule.
 
 Cities are grouped by city and state; campus areas use `university`. Medians are used except for Q2 and Q3 means. Days on market is `contract_date - list_date` and requires both dates. Q4 derives year from `sale_date`. Q6 uses only positive annual tax amounts below 10% of the corresponding valid sale price and divides summed tax by summed sale price. Missing values are excluded from calculations that need them, not treated as zero. Multiple sales at the same street address are retained as separate records.
 
 ## Verification
 
-Run the independent Python checks from the repository root with:
+Run the independent data calculations and dashboard interaction checks from the repository root:
 
 ```sh
 python3 scripts/verify_analysis.py
+node scripts/test_dashboard.js
 ```
 
-The script uses Python's standard library and prints calculated summary results plus multi-input checks for Q7–Q10, including empty results and inclusive endpoints. The dashboard regression also checks that Q1–Q6 remain unchanged after filters, all four reset buttons restore defaults, Q9 retains 12 months and only warns in 2026, Q10 histogram counts match qualifying sales, and Q4–Q6 bars are value-sorted.
+The Python script uses only the standard library to independently calculate Q1–Q10 and check multiple Q7–Q10 inputs, inclusive endpoints, empty results, Explore's Unknown feature values, arbitrary price bounds, and city coordinate summaries. The Node regression harness exercises the app against the original CSV with mocked browser, chart, and map APIs; it checks filter and map interactions, slider synchronization, URL restoration, comparison controls, sort indicators, theme changes, Q1–Q6 isolation, and Q7–Q10 updates.
+
+A Playwright viewport check confirmed no document-level horizontal overflow at 390px, 768px, and 1440px. A full browser load of the CSV and CDN-hosted libraries could not be completed in this environment: `file://` blocks the dataset fetch, external CDN requests fail DNS resolution, and permission to start a local preview server was denied. Consequently, live Leaflet tiles and the external chart/font assets were not browser-verified here.
 
 ## Tools and deployment
 
-The site uses plain HTML, CSS, and JavaScript with Chart.js loaded from jsDelivr. GitHub Pages continues to publish the repository root using `.github/workflows/pages.yml`; no build step is required.
+The site uses plain HTML, CSS, and JavaScript with Chart.js and Leaflet loaded from their public CDNs, OpenStreetMap tiles, and the open-source DM Sans font. GitHub Pages continues to publish the repository root using `.github/workflows/pages.yml`; no build step is required.
 
 ## Citation
 

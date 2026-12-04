@@ -69,7 +69,10 @@ def load_rows():
         row["sale_price"] = decimal_value(row["sale_price"])
         row["tax_annual_amount"] = decimal_value(row["tax_annual_amount"])
         row["miles_to_campus"] = decimal_value(row["miles_to_campus"])
+        row["latitude"] = decimal_value(row["latitude"])
+        row["longitude"] = decimal_value(row["longitude"])
         row["beds"] = int(row["beds"]) if row["beds"] else None
+        row["has_basement"] = {"1": "yes", "0": "no"}.get(row["has_basement"] or "")
     return records
 
 
@@ -115,6 +118,41 @@ def q10(rows, selected_campus, maximum_budget, minimum_bedrooms):
     ]
     distances = [row["miles_to_campus"] for row in matches if row["miles_to_campus"] is not None]
     return len(matches), len(distances), median(distances)
+
+
+def explore_filtered_rows(
+    rows,
+    location="all",
+    year="all",
+    bedrooms="all",
+    minimum_price=LOW_PRICE,
+    maximum_price=HIGH_PRICE,
+    minimum_distance=None,
+    maximum_distance=None,
+    basement="any",
+):
+    matches = []
+    for row in rows:
+        if not valid_price(row) or not minimum_price <= row["sale_price"] <= maximum_price:
+            continue
+        if location.startswith("campus:") and row["university"] != location[7:]:
+            continue
+        if location.startswith("city:") and city(row) != location[5:]:
+            continue
+        if year != "all" and (not row["sale_date"] or date.fromisoformat(row["sale_date"]).year != year):
+            continue
+        if bedrooms != "all" and row["beds"] != bedrooms:
+            continue
+        distance = row["miles_to_campus"]
+        if distance is None or (minimum_distance is not None and distance < minimum_distance):
+            continue
+        if maximum_distance is not None and distance > maximum_distance:
+            continue
+        feature_value = row["has_basement"] if row["has_basement"] is not None else "unknown"
+        if basement != "any" and feature_value != basement:
+            continue
+        matches.append(row)
+    return matches
 
 
 def show_price(value):
@@ -260,6 +298,70 @@ def main():
     assert empty[0] == 0 and no_bedrooms[0] == 0
     print(f"Q10 ({other_campus}, $500,000, 4+ bedrooms): {other[0]} sales; median distance {other[2]} miles.")
     print(f"Q10 (zero budget / 99+ bedrooms): {empty[0]} / {no_bedrooms[0]} sales (empty-result cases).")
+
+    distances = [row["miles_to_campus"] for row in rows if row["miles_to_campus"] is not None]
+    explore_all = explore_filtered_rows(
+        rows,
+        minimum_distance=min(distances),
+        maximum_distance=max(distances),
+    )
+    assert len(explore_all) == len(valid_rows)
+    arbitrary_explore = explore_filtered_rows(
+        rows,
+        minimum_price=Decimal("123456"),
+        maximum_price=Decimal("234567"),
+        minimum_distance=min(distances),
+        maximum_distance=max(distances),
+    )
+    assert arbitrary_explore and all(Decimal("123456") <= row["sale_price"] <= Decimal("234567") for row in arbitrary_explore)
+    unknown_basement = explore_filtered_rows(
+        rows,
+        minimum_distance=min(distances),
+        maximum_distance=max(distances),
+        basement="unknown",
+    )
+    yes_basement = explore_filtered_rows(rows, minimum_distance=min(distances), maximum_distance=max(distances), basement="yes")
+    no_basement = explore_filtered_rows(rows, minimum_distance=min(distances), maximum_distance=max(distances), basement="no")
+    assert unknown_basement and yes_basement and no_basement
+    assert len(unknown_basement) == sum(row["has_basement"] is None for row in valid_rows)
+
+    boundary_row = next(row for row in unknown_basement if row["miles_to_campus"] is not None and row["sale_date"])
+    boundary_result = explore_filtered_rows(
+        rows,
+        location=f"city:{city(boundary_row)}",
+        year=date.fromisoformat(boundary_row["sale_date"]).year,
+        bedrooms=boundary_row["beds"],
+        minimum_price=boundary_row["sale_price"],
+        maximum_price=boundary_row["sale_price"],
+        minimum_distance=boundary_row["miles_to_campus"],
+        maximum_distance=boundary_row["miles_to_campus"],
+        basement="unknown",
+    )
+    assert boundary_row["listing_id"] in {row["listing_id"] for row in boundary_result}
+    empty_explore = explore_filtered_rows(rows, minimum_price=ZERO, maximum_price=ZERO)
+    assert not empty_explore
+    campus_selection = explore_filtered_rows(
+        rows,
+        location=f"campus:{campus_row['university']}",
+        minimum_distance=min(distances),
+        maximum_distance=max(distances),
+    )
+    assert campus_selection and all(row["university"] == campus_row["university"] for row in campus_selection)
+    city_coordinates = defaultdict(list)
+    for row in rows:
+        assert row["latitude"] is not None and row["longitude"] is not None
+        city_coordinates[city(row)].append((row["latitude"], row["longitude"]))
+    coordinate_medians = {
+        name: (median([point[0] for point in points]), median([point[1] for point in points]))
+        for name, points in city_coordinates.items()
+    }
+    assert len(coordinate_medians) == len(cities) and all(latitude is not None and longitude is not None for latitude, longitude in coordinate_medians.values())
+    print(
+        f"Explore: {len(explore_all):,} default valid-price sales; "
+        f"{len(unknown_basement):,} Unknown, {len(yes_basement):,} Yes, and {len(no_basement):,} No basement records."
+    )
+    print(f"Explore: arbitrary $123,456–$234,567 price interval matched {len(arbitrary_explore):,} sales; {len(coordinate_medians)} city coordinate medians are available.")
+    print("Explore filters include exact price/distance endpoints, city/campus selection, bedroom/year filters, and an empty-result case.")
 
     assert len(q1) == len(cities) and len(q2) == len(cities)
     assert set(q4_values) == set(campuses) and set(q5_values) == set(campuses) and set(q6_values) == set(campuses)
