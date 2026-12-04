@@ -111,3 +111,67 @@ Create a new pull request for my review. Do not merge it yourself.
 
 - **Agent produced:** Improved the existing dashboard with sticky question navigation, computed overview cards, compact currency axes, paired horizontal Q3 rank bars, value-sorted Q4–Q6 bars, native collapsible result tables, styled inputs and reset buttons for Q7–Q10, an explicit 2026 partial-year warning, and a one-mile-bin Q10 distance histogram with a median marker. Updated README usability and verification notes.
 - **Checked or changed:** Re-ran `node --check app.js` and `python3 scripts/verify_analysis.py`; the established Q1–Q10 results remain unchanged. A Node DOM/Chart.js harness verified Q7–Q10 updates and resets, the twelve Q9 month rows and 2026-only warning, the 286-record Q10 histogram and 1.9-mile median marker, compact `$100k`/`$1M` tick formatting, descending Q4–Q6 chart data, and that Q1–Q6 answers/chart data did not change after interactive filters. An HTML parser verified all ten section anchors, charts, disclosures, and reset controls. One initial Q9 test expectation incorrectly requested a 2026 warning while 2023 was selected; I corrected the test setup and verified both year states.
+
+## 2026-12-04: Adding Part 3 Explore features
+
+- **Asked:**
+
+```text
+Continue developing my existing College-Town Home Sales Website based on your latest rubric audit.
+
+This is the second substantive improvement round after the first working dashboard. Start from the latest merged origin/main and create a new feature branch.
+
+The primary objective of this round is to satisfy all ten requirements in Part 3 (Required Features, 50 points).
+
+Implement or verify the following:
+
+1. **Filters and key numbers:** Create a dedicated Explore section with filters for campus area or city, year, number of bedrooms, and price range. Display dynamically updated key metrics, including median sale price and number of sales.
+
+2. **Map filter:** Add an interactive geographic map showing campus or city locations. Selecting a location must filter the related charts, results, and key metrics. Use documented campus landmarks or median sale coordinates for each city.
+
+3. **Range filter:** Add a draggable dual-handle range slider for distance from campus, living area, or year built, with synchronized minimum and maximum numeric inputs. A price slider alone does not satisfy this requirement.
+
+4. **Home feature filter:** Add a filter for garage, basement, or fireplace with four options: Any, Yes, No, and Unknown. Missing values must remain unknown rather than being treated as No.
+
+5. **Shareable filters:** Persist the current filter settings in the page URL. Opening a copied URL must restore the same filtered view.
+
+6. **Side-by-side comparison:** Allow visitors to select two cities or campus areas and compare at least their median sale prices and number of sales side by side.
+
+7. **Sortable table:** Provide a results table with clickable column headers, ascending and descending sorting, and visible sort-direction indicators.
+
+8. **Responsive layout:** Ensure the entire website works on desktop, tablet, and mobile without horizontal page scrolling.
+
+9. **Light and dark modes:** Add a functional theme toggle. All charts, maps, tables, controls, labels, and tooltips must remain readable in both themes.
+
+10. **Data and methods:** Provide a clearly labeled section explaining the price scope, days-on-market calculation, missing-value handling, and dataset citation. Retain at least three different chart types across Q1–Q10.
+
+Important constraints:
+
+- Preserve the existing Q1–Q10 sections and their correct calculations.
+- Q1–Q6 must always use the full dataset under the assignment rules and must not be affected by Explore filters.
+- Q7–Q10 must retain functional visitor-controlled inputs and dynamically update both written answers and charts.
+- Follow all data rules in docs/data_description_sheet.md and AGENTS.md.
+- Preserve the original source dataset.
+- Preserve the existing working GitHub Pages deployment configuration.
+- Do not introduce unnecessary frameworks or dependencies.
+- Maintain the existing professional visual design and improve the styling of new components.
+- Include loading states and friendly no-results messages.
+- Use a free, open-source font and consistent visual styling.
+
+Testing requirements:
+
+- Independently verify all ten graded questions against the original dataset.
+- Test all new filters, map interactions, slider synchronization, URL restoration, comparison controls, table sorting, and theme switching.
+- Test boundary values, missing values, empty results, and mobile layouts.
+- Verify that Q1–Q6 remain unaffected by interactive filters.
+- Report any tests that cannot actually be performed in your environment. Do not claim unperformed tests passed.
+
+When finished, create a separate pull request with a clear description of the implemented features, design improvements, and validation results.
+
+Report the status of each of the ten Part 3 requirements individually.
+
+Do not merge the pull request. Wait for my review.
+```
+
+- **Agent produced:** Started `feature/explore-required-features` from `origin/main` and added a separate Explore section with campus/city/year/bedroom/arbitrary-price filters, a distance range with synchronized sliders and numeric fields, a four-state basement filter, metrics, charts, median-coordinate city map markers, two-location comparison, sortable results, URL-persisted dashboard/filter/theme/sort state, a light/dark toggle, and a Data & methods section. Added responsive styles and the open-source DM Sans font while keeping the static Q1–Q6 calculation path and existing Q7–Q10 logic separate. Added an independent Explore verifier and a dependency-free Node DOM/map/chart interaction harness.
+- **Checked or changed:** `python3 scripts/verify_analysis.py` independently recalculated Q1–Q10 and exercised Explore city/campus/year/bedroom filters, `$123,456–$234,567` bounds, inclusive exact price/distance endpoints, Unknown/Yes/No basement values, and no-results cases. `node scripts/test_dashboard.js` passed checks for Explore filters, map-driven filtering, range synchronization, URL save/restore, two-location comparison, ascending/descending table indicators, themes and chart colors, Q1–Q6 isolation, and Q7–Q10 updates. Playwright measured document widths of 390, 768, and 1440 pixels at those respective viewport widths; none had horizontal page overflow. The first Python Unknown-value check compared blank values directly with the string `unknown`, so it failed; I corrected the independent verifier to map blanks to Unknown, matching the required UI semantics. A full real-browser dataset/map/chart load was not possible: the file URL blocks CSV fetches, external CDN requests failed DNS resolution, and permission to start a local preview server was denied. The GitHub Pages workflow and source dataset remain unchanged.
